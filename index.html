@@ -433,6 +433,16 @@ body.kidmode #lunchBody input{pointer-events:none}
 .dietbar .tip{flex:1 1 160px}
 .gridnote{grid-column:1 / -1;margin:0}
 .nutnote{background:color-mix(in srgb,var(--warn) 14%,var(--surface));color:var(--warn)}
+/* Shop item by item */
+.stepsheet{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:2px solid var(--accent);box-shadow:0 -8px 24px rgba(0,0,0,.15);padding:12px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;gap:8px;max-width:860px;margin:0 auto;border-radius:16px 16px 0 0}
+.ss-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ss-bar{height:6px;background:var(--sunk);border-radius:99px;overflow:hidden}
+.ss-bar span{display:block;height:100%;background:var(--accent)}
+.ss-item b{display:block;font-family:var(--display);font-size:20px;line-height:1.2}
+.ss-item small{color:var(--muted);font-size:13px}
+.ss-note{font-size:13.5px;color:var(--accent);font-weight:600}
+.stepsheet .ss-find{border:0;color:var(--accent-ink);background:var(--accent);padding:9px 16px;font-size:14px}
+.stepsheet p{margin:0}
 @media (prefers-reduced-motion:no-preference){.card,.day{transition:border-color .15s}.card:hover{border-color:var(--accent)}}
 </style>
 
@@ -750,7 +760,7 @@ body.kidmode #lunchBody input{pointer-events:none}
 
       <div class="panel">
         <div class="panel-head"><h3>Online order list</h3><div class="filters seg" id="storeToggle" aria-label="Store for Find links"></div></div>
-        <p class="tip">Tap <strong>Find</strong> to search the item in the online shop, add it to your trolley, then tick it here. Ticks are saved on this device. With the Coles or Woolworths app installed, Find opens the search in the app.</p>
+        <p class="tip">Tap <strong>Shop item by item</strong> to go down the list one item at a time: it opens each item in the online shop and ticks it off when you come back. Or tap <strong>Find</strong> on any item, add it to your trolley, then tick it here. Ticks are saved on this device. With the Coles or Woolworths app installed, Find opens the search in the app.</p>
         <div id="cartBody"></div>
       </div>
 
@@ -1465,7 +1475,7 @@ function renderCosts(){
     <details class="pantry-check"><summary>Pantry items used this week (${pantry.length}) · buy only if you've run out · ${money(b.pantry)} if all bought</summary>
       <ul class="cart">${pantry.map(row).join("")}</ul></details>
     <div class="cart-total"><span>Estimated total, excluding pantry items</span><strong>${money(b.checkout)}</strong></div>
-    <div class="row"><button class="btn" id="copyCart">Copy list</button><button class="btn ghost" id="clearCart">Untick all</button>${needCount()?'<button class="btn ghost" id="clearNeeds">Order done: clear household &amp; scanned items</button>':""}<span class="tip" id="cartMsg"></span></div>`;
+    <div class="row"><button class="btn" id="stepShop">Shop item by item</button><button class="btn ghost" id="copyCart">Copy list</button><button class="btn ghost" id="clearCart">Untick all</button>${needCount()?'<button class="btn ghost" id="clearNeeds">Order done: clear household &amp; scanned items</button>':""}<span class="tip" id="cartMsg"></span></div>`;
 
   document.getElementById("storeToggle").innerHTML = storeToggleHtml();
 
@@ -2276,6 +2286,7 @@ if (navigator.storage && navigator.storage.persist){ navigator.storage.persist()
 <script src="lunchbox.js"></script>
 <script src="cook.js"></script>
 <script src="reminders.js"></script>
+<script src="stepshop.js"></script>
 
 </body>
 </html>
