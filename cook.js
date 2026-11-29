@@ -35,7 +35,7 @@ const isBasic = line => BASICS.test(String(line).toLowerCase().replace(/^[\d\s./
 function cookSuggestions(type){
   const have = pantry.filter(it => ["ok", "none", "soon"].includes(useState(it)));
   if (!have.length) return [];
-  return all().filter(r => type === "all" || r.type === type).map(r => {
+  return all().filter(r => (type === "all" || r.type === type) && nutOk(r)).map(r => {
     const ings = recipeIngredients(r).filter(l => !isBasic(l));
     const got = [], need = [], usesUp = new Set();
     ings.forEach(line => {
@@ -61,11 +61,11 @@ function renderCook(){
   el.innerHTML = list.map(x => {
     const total = x.got.length + x.need.length;
     return `<article class="cookcard">
-      <div class="cc-head"><b>${esc(x.r.title)}</b><span class="chip">${esc(x.r.type)}</span>${x.r.time ? `<span class="tip">${esc(x.r.time)}</span>` : ""}</div>
+      <div class="cc-head"><b>${esc(gfText(x.r.title))}</b><span class="chip">${esc(x.r.type)}</span>${x.r.time ? `<span class="tip">${esc(x.r.time)}</span>` : ""}</div>
       <div class="cc-bar" aria-label="You have ${x.got.length} of ${total} ingredients"><span style="width:${Math.round(x.cover * 100)}%"></span></div>
       <div class="tip">You have <strong>${x.got.length} of ${total}</strong> ingredients${x.need.length ? "" : ". You can make this now!"}</div>
       ${x.usesUp.length ? `<div class="cc-uses">Uses up ${x.usesUp.map(it => `<span class="ub soon">${esc(it.name)}</span>`).join(" ")}</div>` : ""}
-      ${x.need.length ? `<details class="cc-need"><summary>You'll also need ${x.need.length} thing${x.need.length > 1 ? "s" : ""}</summary><ul>${x.need.map(n => `<li>${esc(n)}</li>`).join("")}</ul></details>` : ""}
+      ${x.need.length ? `<details class="cc-need"><summary>You'll also need ${x.need.length} thing${x.need.length > 1 ? "s" : ""}</summary><ul>${x.need.map(n => `<li>${esc(gfText(n))}</li>`).join("")}</ul></details>` : ""}
       <div class="row"><button class="linkbtn" data-open="${esc(x.r.id)}">Recipe</button>${x.need.length ? `<button class="linkbtn" data-cookneed="${esc(x.r.id)}">Add what's missing to the shopping list</button>` : ""}</div>
     </article>`;
   }).join("");
@@ -87,7 +87,7 @@ document.addEventListener("click", async e => {
     const x = cookSuggestions("all").concat(cookSuggestions(cookType)).find(s => s.r.id === d.cookneed); if (!x) return;
     const wk = dkey(thisMonday()); const who = person(me) ? me : "all";
     const have = new Set(shopItems.filter(i => i.week === wk).map(i => i.name.toLowerCase()));
-    const add = x.need.map(n => `${n} (${x.r.title})`).filter(n => !have.has(n.toLowerCase()));
+    const add = x.need.map(n => `${gfText(n)} (${gfText(x.r.title)})`).filter(n => !have.has(n.toLowerCase()));
     b.disabled = true;
     for (const n of add) await addShop(n, who, wk);
     b.textContent = add.length ? `Added ${add.length} to ${person(me) ? person(me).name + "'s" : "Everyone's"} list` : "Already on the list";

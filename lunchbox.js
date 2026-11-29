@@ -15,8 +15,7 @@ const LB_IDEAS = {
     "Plain corn chips", "Dried apricots", "Roasted chickpeas", "Cheese cubes", "Seaweed snacks", "GF banana bread", "Peanut butter on rice cakes", "Trail mix with nuts"],
   extra: ["Water bottle", "Small milk", "Fruit purée pouch", "GF nut-free muesli bar", "Cold water and an ice brick"]
 };
-const NUT_WORDS = /\b(nuts?|peanuts?|almonds?|cashews?|hazelnuts?|walnuts?|pecans?|pistachios?|macadamias?|brazil nuts?|nutella|satay|praline|marzipan|almond meal|peanut butter)\b/i;
-const hasNuts = t => NUT_WORDS.test(t || "") && !/nut[- ]free/i.test(t || "");
+// Nut checks (hasNuts) and the family's diet (diet.gf, diet.nutFree) come from the main app
 let lbSettings = {kids: [], nutFree: true}, lbWeeks = {}, lbWeekOff = null, lbKid = "";
 
 function lbMonday(){
@@ -26,14 +25,14 @@ function lbMonday(){
 const lbPath = (mon, kid) => `lunch/${dkey(mon)}-${kid}`;
 const lbPlan = (mon, kid) => (lbWeeks[`${dkey(mon)}-${kid}`] || {days: {}}).days || {};
 const lbKids = () => (lbSettings.kids || []).map(person).filter(Boolean);
-const recipeByTitle = t => { const x = String(t || "").trim().toLowerCase(); return x ? all().find(r => r.title.toLowerCase() === x) : null; };
+const recipeByTitle = t => { const x = String(t || "").trim().toLowerCase(); return x ? all().find(r => r.title.toLowerCase() === x || gfText(r.title).toLowerCase() === x) : null; };
 
 function renderLunch(){
   const body = document.getElementById("lunchBody"); if (!body) return;
   const mon = lbMonday();
   document.getElementById("lbLabel").textContent = `Week of ${fmt(mon)} – ${fmt(mon + 4 * DAY_MS)}`;
   document.getElementById("lbToday").hidden = lbWeekOff === (dowOf(todayUTC) >= 5 ? 1 : 0);
-  document.getElementById("lbNutFree").checked = !!lbSettings.nutFree;
+  document.getElementById("lbNutFree").checked = !!diet.nutFree;
   // Who needs a lunchbox
   document.getElementById("lbKidsPick").innerHTML = people.length
     ? people.map(p => `<label class="kidpick"><input type="checkbox" data-lbkid="${esc(p.id)}"${(lbSettings.kids || []).includes(p.id) ? " checked" : ""}>${pchip(p)}</label>`).join("")
@@ -54,17 +53,17 @@ function renderLunch(){
       const day = plan[d] || {};
       return `<article class="lbday"><div class="dn">${DAYS[i][1].slice(0, 3)} <span class="dd">${fmt(mon + i * DAY_MS)}</span></div>
         ${LB_SLOTS.map(([s, label]) => {
-          const v = day[s] || ""; const r = recipeByTitle(v); const nut = lbSettings.nutFree && hasNuts(v);
+          const v = day[s] || ""; const r = recipeByTitle(v); const nut = diet.nutFree && hasNuts(v);
           return `<label class="lbslot"><span class="mlab">${label}</span>
-            <input value="${esc(v)}" list="lb-${s}" maxlength="80" data-lbday="${d}" data-lbslot="${s}" placeholder="${esc(LB_IDEAS[s][(i * 3 + LB_SLOTS.findIndex(x => x[0] === s)) % LB_IDEAS[s].length])}" aria-label="${DAYS[i][1]} ${label.toLowerCase()} for ${esc(kid.name)}" autocomplete="off">
+            <input value="${esc(v)}" list="lb-${s}" maxlength="80" data-lbday="${d}" data-lbslot="${s}" placeholder="${esc(gfText(LB_IDEAS[s][(i * 3 + LB_SLOTS.findIndex(x => x[0] === s)) % LB_IDEAS[s].length]))}" aria-label="${DAYS[i][1]} ${label.toLowerCase()} for ${esc(kid.name)}" autocomplete="off">
             ${nut ? '<span class="chip nutflag">Contains nuts? Not for a nut-free school</span>' : ""}${r ? `<button type="button" class="linkbtn" data-open="${esc(r.id)}">Recipe</button>` : ""}</label>`;
         }).join("")}</article>`;
     }).join("")}</div>`;
   // Suggestions for each slot (nut ideas left out when the school is nut-free)
   LB_SLOTS.forEach(([s]) => {
     const dl = document.getElementById("lb-" + s);
-    const extra = s === "main" || s === "snack" ? all().filter(r => r.type === (s === "main" ? "lunch" : "snack")).map(r => r.title) : [];
-    dl.innerHTML = [...new Set([...LB_IDEAS[s], ...extra])].filter(x => !(lbSettings.nutFree && hasNuts(x))).map(x => `<option value="${esc(x)}">`).join("");
+    const extra = s === "main" || s === "snack" ? all().filter(r => r.type === (s === "main" ? "lunch" : "snack") && nutOk(r)).map(r => r.title) : [];
+    dl.innerHTML = [...new Set([...LB_IDEAS[s], ...extra].map(gfText))].filter(x => !(diet.nutFree && hasNuts(x))).map(x => `<option value="${esc(x)}">`).join("");
   });
 }
 
@@ -91,7 +90,7 @@ function fillGaps(mon, kid){
     days[d] = days[d] || {};
     LB_SLOTS.forEach(([s], si) => {
       if (days[d][s]) return;
-      const list = LB_IDEAS[s].filter(x => !(lbSettings.nutFree && hasNuts(x)) && x !== "Leftover dinner");
+      const list = LB_IDEAS[s].filter(x => !(diet.nutFree && hasNuts(x)) && x !== "Leftover dinner").map(gfText);
       const n = list.length; const pick = list[(((i + kidIdx * 2 + wk * 3 + si) % n) + n) % n];
       days[d][s] = s === "extra" && i % 2 ? "Water bottle" : pick; // an extra treat every second day
     });
@@ -148,7 +147,7 @@ document.addEventListener("change", async e => {
     // Refresh just this slot's nut flag and recipe link
     const label = c.closest(".lbslot"); if (label){
       label.querySelectorAll(".nutflag, .linkbtn").forEach(x => x.remove());
-      if (lbSettings.nutFree && hasNuts(v)) label.insertAdjacentHTML("beforeend", '<span class="chip nutflag">Contains nuts? Not for a nut-free school</span>');
+      if (diet.nutFree && hasNuts(v)) label.insertAdjacentHTML("beforeend", '<span class="chip nutflag">Contains nuts? Not for a nut-free school</span>');
       const r = recipeByTitle(v); if (r) label.insertAdjacentHTML("beforeend", `<button type="button" class="linkbtn" data-open="${esc(r.id)}">Recipe</button>`);
     }
   }
@@ -158,7 +157,7 @@ document.addEventListener("change", async e => {
     if (c.checked) lbKid = d.lbkid;
     await db.doc("lunch/settings").set(lbSettings);
   }
-  if (c.id === "lbNutFree" && db){ lbSettings = {...lbSettings, nutFree: c.checked}; await db.doc("lunch/settings").set(lbSettings); renderLunch(); }
+  if (c.id === "lbNutFree") setDiet({nutFree: c.checked}); // the same Nut free box as the diet bar
 });
 
 (() => {

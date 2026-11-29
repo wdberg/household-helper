@@ -426,13 +426,20 @@ body.kidmode #lunchBody input{pointer-events:none}
 .rempick legend{font-size:13px;font-weight:600;padding:0;margin-bottom:4px}
 .rempick label{display:flex;gap:8px;align-items:center;font-size:14px}
 .rempick input{width:18px;height:18px;accent-color:var(--accent)}
+/* Our diet bar */
+.dietbar{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:8px 12px;font-size:14px}
+.dietbar label{display:inline-flex;gap:6px;align-items:center;font-weight:600;cursor:pointer}
+.dietbar input{width:18px;height:18px;accent-color:var(--accent);margin:0}
+.dietbar .tip{flex:1 1 160px}
+.gridnote{grid-column:1 / -1;margin:0}
+.nutnote{background:color-mix(in srgb,var(--warn) 14%,var(--surface));color:var(--warn)}
 @media (prefers-reduced-motion:no-preference){.card,.day{transition:border-color .15s}.card:hover{border-color:var(--accent)}}
 </style>
 
 <div class="wrap">
   <header>
     <h1>Household Helper</h1>
-    <p>Fresh, whole-food dinners Monday to Friday, leftovers on the weekend. Everything here is gluten free or has a gluten-free swap noted.</p>
+    <p id="tagline">Fresh, whole-food dinners Monday to Friday, leftovers on the weekend. Everything here is gluten free or has a gluten-free swap noted.</p>
     <div class="season"><b>In season in WA, Nov</b><span class="chip">asparagus</span><span class="chip">broad beans</span><span class="chip">zucchini</span><span class="chip">strawberries</span><span class="chip">early mangoes</span><span class="chip">stone fruit</span></div>
   </header>
   <section class="install" id="installCard">
@@ -446,6 +453,12 @@ body.kidmode #lunchBody input{pointer-events:none}
   </section>
 
   <div class="acctbar" id="acctBar"></div>
+  <div class="dietbar" id="dietBar">
+    <span class="mlab">Our diet</span>
+    <label><input type="checkbox" id="dietGF"> Gluten free</label>
+    <label><input type="checkbox" id="dietNut"> Nut free</label>
+    <span class="tip" id="dietNote"></span>
+  </div>
   <div class="usealert joinalert" id="joinAlert" role="status" hidden></div>
 
   <nav class="tabs" role="tablist">
@@ -698,7 +711,7 @@ body.kidmode #lunchBody input{pointer-events:none}
       <div class="panel" id="lbSettingsPanel">
         <h3>Who needs a lunchbox?</h3>
         <div class="kidpicks" id="lbKidsPick"></div>
-        <label class="check lbnut"><input type="checkbox" id="lbNutFree"> Nut-free school <span class="tip">(leaves nut ideas out and flags anything with nuts)</span></label>
+        <label class="check lbnut"><input type="checkbox" id="lbNutFree"> Nut free <span class="tip">(the same box as in "Our diet" at the top: leaves nut ideas out and flags anything with nuts)</span></label>
       </div>
       <div class="weeknav">
         <button class="btn ghost" id="lbPrev" aria-label="Previous week">←</button>
@@ -712,9 +725,9 @@ body.kidmode #lunchBody input{pointer-events:none}
       </div>
       <h2 style="margin-top:28px">Breakfast, lunch &amp; snack ideas</h2>
       <div class="qbar"><input type="search" class="q" id="q-ideas" data-q="ideas" placeholder="Search ideas and swaps, e.g. eggs, pasta" autocomplete="off" aria-label="Search ideas and swaps, e.g. eggs, pasta"><span class="qcount" id="qc-ideas"></span></div>
-      <p class="sub">Breakfasts, lunches and snacks. Tap <strong>Recipe &amp; ingredients</strong> for the full method and shopping list. GF means safe as written; check labels on packaged items.</p>
+      <p class="sub" id="ideasSub">Breakfasts, lunches and snacks. Tap <strong>Recipe &amp; ingredients</strong> for the full method and shopping list. GF means safe as written; check labels on packaged items.</p>
       <div class="ideas" id="ideas"></div>
-      <section style="margin-top:16px" class="ideas"><section>
+      <section style="margin-top:16px" class="ideas" id="gfSwaps"><section>
         <h3>Gluten-free swaps</h3>
         <div class="tablewrap"><table class="swaps">
           <thead><tr><th>Instead of</th><th>Use</th></tr></thead>
@@ -964,7 +977,7 @@ BUILTIN.push(
    method:["Toast the GF bread.","Mash the avocado with a squeeze of lemon, salt and pepper.","Warm the butter in a non-stick pan, add the spinach and stir for 1 minute until wilted. Tip onto a plate.","Whisk the eggs with a pinch of salt. Cook in the same pan over low heat, stirring gently, until just set (or poach or boil them if you prefer).","Spread the avo on the toast, top with spinach and eggs."],
    gf:"Toast the GF bread in a clean toaster or under the grill so it doesn't pick up crumbs from regular bread. Sweet potato rounds, sliced 1cm thick and toasted, also work."},
   {id:"bf-chia",type:"breakfast",title:"Overnight chia pudding",source:HH,time:"5 min + overnight",serves:4,
-   ingredients:["1/2 cup chia seeds","2 cups milk (dairy, almond or coconut)","1/2 cup Greek yoghurt","2 tbsp honey or maple syrup","1 tsp vanilla extract","1 mango or 2 passionfruit, to serve"],
+   ingredients:["1/2 cup chia seeds","2 cups milk (dairy, oat or coconut)","1/2 cup Greek yoghurt","2 tbsp honey or maple syrup","1 tsp vanilla extract","1 mango or 2 passionfruit, to serve"],
    method:["Whisk the chia, milk, yoghurt, honey and vanilla in a bowl or jug.","Leave for 5 minutes, then whisk again so the seeds don't clump.","Divide between four jars, cover and refrigerate overnight (at least 4 hours).","Top with chopped mango or passionfruit pulp in the morning. Keeps 3 days in the fridge."],
    gf:"Naturally gluten free."},
   {id:"bf-omelette",type:"breakfast",title:"Veggie omelette",source:HH,time:"15 min",serves:2,
@@ -1114,14 +1127,17 @@ function dayPlan(w, i){
   const [b,l] = DAY_BL[["mon","tue","wed","thu","fri"][i%5]];
   const mod = (x, n) => ((x % n) + n) % n;
   const bi = mod(b + w, IDEAS.breakfast.length), li = mod(l + w*2, IDEAS.lunch.length);
-  const out = {t, k, st, rot, breakfast: IDEAS.breakfast[bi][0], breakfastId: IDEAS.breakfast[bi][2], lunch: IDEAS.lunch[li][0], lunchId: IDEAS.lunch[li][2]};
+  // Skip ideas with nuts when Nut free is on
+  const pick = (arr, at) => { for (let j = 0; j < arr.length; j++){ const it = arr[(at + j) % arr.length]; if (ideaOk(it)) return it; } return arr[at]; };
+  const bf = pick(IDEAS.breakfast, bi), ln = pick(IDEAS.lunch, li);
+  const out = {t, k, st, rot, breakfast: bf[0], breakfastId: bf[2], lunch: ln[0], lunchId: ln[2]};
   if (st === "away"){
     const n = Math.floor((t-ROSTER_START)/DAY_MS);
-    if (t >= FREEZER_FROM){ out.mode="freezer"; out.dinner = FREEZER[((n%FREEZER.length)+FREEZER.length)%FREEZER.length]; }
-    else { out.mode="easy"; out.dinner = EASY[((n%EASY.length)+EASY.length)%EASY.length]; }
+    if (t >= FREEZER_FROM){ out.mode="freezer"; out.dinner = nutSafeDinner(FREEZER[((n%FREEZER.length)+FREEZER.length)%FREEZER.length], rot, i); }
+    else { out.mode="easy"; out.dinner = nutSafeDinner(EASY[((n%EASY.length)+EASY.length)%EASY.length], rot, i); }
     out.lunch = "Dinner leftovers or a GF wrap with hummus & salad"; out.lunchId = "ln-wrap";
   } else if (i < 5){
-    out.mode="cook"; out.dinner = swaps[`w${rot+1}-${k}`] || ROTATION[rot][k];
+    out.mode="cook"; out.dinner = nutSafeDinner(swaps[`w${rot+1}-${k}`] || ROTATION[rot][k], rot, i);
   } else {
     out.mode="leftovers";
   }
@@ -1129,8 +1145,8 @@ function dayPlan(w, i){
 }
 
 function renderWeek(){
-  const dinners = all().filter(r => r.type === "dinner");
-  const opts = id => dinners.map(r => `<option value="${esc(r.id)}"${r.id===id?" selected":""}>${esc(r.title)}${r.ours?" (ours)":""}</option>`).join("");
+  const dinners = all().filter(r => r.type === "dinner" && nutOk(r));
+  const opts = id => dinners.map(r => `<option value="${esc(r.id)}"${r.id===id?" selected":""}>${esc(gfText(r.title))}${r.ours?" (ours)":""}</option>`).join("");
   const days = Array.from({length:7}, (_,i)=>dayPlan(weekIdx,i));
   const rot = rotOf(weekIdx);
   const home = days.filter(d=>d.st==="home").length;
@@ -1142,7 +1158,7 @@ function renderWeek(){
   const keepers = days.filter(d=>d.mode==="cook").map(d=>byId(d.dinner)).filter(r=>r && r.left);
   const half = Math.ceil(keepers.length/2);
   const leftFor = { sat: keepers.slice(0,half), sun: keepers.slice(half) };
-  const list = a => a.length ? a.map(r=>esc(r.title)).join(" + ") : "Fridge clean-out: omelette or a big salad with whatever's left";
+  const list = a => a.length ? a.map(r=>esc(gfText(r.title))).join(" + ") : "Fridge clean-out: omelette or a big salad with whatever's left";
 
   document.getElementById("days").innerHTML = days.map((d,i) => {
     const name = DAYS[i][1];
@@ -1155,16 +1171,16 @@ function renderWeek(){
       dinnerRow = `<div class="mrow"><span class="mlab">Dinner</span><span>Leftovers: ${list(leftFor[d.k])}</span></div>`;
     } else if (r){
       const tag = d.mode==="freezer" ? '<span class="chip frz">from freezer</span>' : d.mode==="easy" ? '<span class="chip">easy cook</span>' : (r.left?'<span class="chip">cook double</span>':"");
-      dinnerRow = `<div class="mrow"><span class="mlab">Dinner</span><div class="dinner"><span class="t">${esc(r.title)}</span>${tag}${perServe(r)!=null?`<span class="cost">${money(perServe(r))}/serve</span>`:""}<button class="linkbtn" data-open="${esc(r.id)}">Recipe</button></div></div>`;
+      dinnerRow = `<div class="mrow"><span class="mlab">Dinner</span><div class="dinner"><span class="t">${esc(gfText(r.title))}</span>${tag}${perServe(r)!=null?`<span class="cost">${money(perServe(r))}/serve</span>`:""}<button class="linkbtn" data-open="${esc(r.id)}">Recipe</button></div></div>`;
       if (d.mode==="cook") dinnerRow += `<div class="mrow"><span class="mlab">Swap</span><select class="swap" id="swap-w${d.rot+1}-${d.k}" data-slot="w${d.rot+1}-${d.k}" aria-label="Swap ${name} dinner">${opts(r.id)}</select></div>`;
     }
-    const batchRow = batch ? `<div class="mrow"><span class="mlab">Batch cook</span><span class="tip"><strong>You fly out ${fmt(nextAway)}.</strong> Cook double batches of ${FREEZER.map(id=>esc(byId(id).title)).join(", ")}. Portion for two, label with the date, freeze. That covers the swing.</span></div>` : "";
+    const batchRow = batch ? `<div class="mrow"><span class="mlab">Batch cook</span><span class="tip"><strong>You fly out ${fmt(nextAway)}.</strong> Cook double batches of ${FREEZER.map(id=>esc(gfText(byId(id).title))).join(", ")}. Portion for two, label with the date, freeze. That covers the swing.</span></div>` : "";
     return `<article class="${cls}">
       <div><div class="dn">${name.slice(0,3)}</div><div class="dd">${fmt(d.t)}</div>${d.st==="away"?'<div class="aw">away</div>':""}</div>
       <div class="meals">
         ${typeof cookRowHtml === "function" ? cookRowHtml(d.t) : ""}
-        <div class="mrow"><span class="mlab">Breakfast</span><div class="dinner"><span>${esc(d.breakfast)}</span>${d.breakfastId?`<button class="linkbtn" data-open="${esc(d.breakfastId)}">Recipe</button>`:""}</div></div>
-        <div class="mrow"><span class="mlab">Lunch</span><div class="dinner"><span>${esc(d.lunch)}</span>${d.lunchId?`<button class="linkbtn" data-open="${esc(d.lunchId)}">Recipe</button>`:""}</div></div>
+        <div class="mrow"><span class="mlab">Breakfast</span><div class="dinner"><span>${esc(gfText(d.breakfast))}</span>${d.breakfastId?`<button class="linkbtn" data-open="${esc(d.breakfastId)}">Recipe</button>`:""}</div></div>
+        <div class="mrow"><span class="mlab">Lunch</span><div class="dinner"><span>${esc(gfText(d.lunch))}</span>${d.lunchId?`<button class="linkbtn" data-open="${esc(d.lunchId)}">Recipe</button>`:""}</div></div>
         ${dinnerRow}${batchRow}
       </div>
     </article>`;
@@ -1239,13 +1255,95 @@ const USES = {
 /* Breakfast, lunch & snack staples per week */
 const STAPLES_HOME = {bananas:1,berries:2,apples:1,avocado:2,cucumber:2,carrots:.5,spinach:1,lemon:2,yoghurt:1,milk:2,eggs:1,gfBread:1,gfWraps:1,riceCakes:1,gfMuesli:.5,hummus:1,tuna:1,peanutButter:.25};
 const STAPLES_AWAY = {bananas:1,berries:1,apples:1,avocado:1,cucumber:1,spinach:1,yoghurt:1,milk:1,eggs:1,gfBread:1,gfWraps:1,riceCakes:1,hummus:1,tuna:1,gfMuesli:.5};
-const AISLE_NAMES = [["produce","Fruit & veg"],["meat","Meat & fish"],["dairy","Dairy, eggs & fridge"],["gf","Gluten free"],["pantry","Pantry"]];
+const AISLE_NAMES = [["produce","Fruit & veg"],["meat","Meat & fish"],["dairy","Dairy, eggs & fridge"],["bakery","Bread & bakery"],["gf","Gluten free"],["pantry","Pantry"]];
 const FREE_DELIVERY_MIN = 75;
 
 let priceOverrides = {};   // from db: prices/overrides
 let shopStore = "woolworths";
 try{ shopStore = localStorage.getItem("hh-store") || "woolworths"; }catch{}
-const price = id => (priceOverrides[id] ?? PRODUCTS[id][2]);
+const price = id => (priceOverrides[priceKey(id)] ?? PRODUCTS[id][2]);
+
+/* ---------- Our diet: gluten free and nut free ----------
+   Two family-wide tick boxes. They change which recipes and ideas are shown, the names shown,
+   and which products go on the shopping lists. Saved in settings/diet. */
+let diet = {gf: true, nutFree: false};
+const NUT_WORDS = /\b(nuts?|peanuts?|almonds?|cashews?|hazelnuts?|walnuts?|pecans?|pistachios?|macadamias?|brazil nuts?|nutella|satay|praline|marzipan|almond meal|peanut butter)\b/i;
+// "Nut-free muesli bar" is fine; "Mixed nuts & seeds (not for a nut-free school)" still has nuts
+const hasNuts = t => NUT_WORDS.test(String(t || "").replace(/\bnut[- ]free\b/gi, ""));
+const BASE_PRODUCTS = JSON.parse(JSON.stringify(PRODUCTS));
+// Regular (not gluten-free) products, used when Gluten free is off
+const REGULAR = {
+  gfPasta:["Spaghetti","500g",1.50,"pantry"], gfBread:["Wholemeal bread","loaf",3.80,"bakery"], gfWraps:["Wraps","8 pack",3.50,"bakery"],
+  gfCrumbs:["Breadcrumbs","500g",2.50,"pantry"], gfMuesli:["Muesli","750g",5.00,"pantry"], gfStock:["Stock","1L",2.50,"pantry"],
+  riceNoodles:["Rice noodles","375g",3.00,"pantry"], ricePaper:["Rice paper sheets","pack",3.00,"pantry"], riceCakes:["Corn thins or rice cakes","pack",3.00,"pantry"],
+  fishSauce:["Fish sauce","bottle",3.50,"pantry",1], jerk:["Jerk seasoning","jar",3.00,"pantry",1], taco:["Taco seasoning","sachet",1.50,"pantry",1], enchilada:["Enchilada sauce","jar",3.50,"pantry"]
+};
+// Nut-free swaps, used when Nut free is on
+const NUT_FREE_SWAP = {peanutButter:["Sunflower seed spread (nut-free)","250g",6.00,"pantry",1]};
+function applyDiet(){
+  Object.keys(BASE_PRODUCTS).forEach(id => {
+    let v = BASE_PRODUCTS[id];
+    if (!diet.gf && REGULAR[id]) v = REGULAR[id];
+    if (diet.nutFree && NUT_FREE_SWAP[id]) v = NUT_FREE_SWAP[id];
+    PRODUCTS[id] = v.slice();
+  });
+}
+// Prices you've entered are kept separately for the GF and regular versions of a product
+function priceKey(id){ return id + (!diet.gf && REGULAR[id] ? "~reg" : "") + (diet.nutFree && NUT_FREE_SWAP[id] ? "~nf" : ""); }
+// Names without "GF" when Gluten free is off: "Spaghetti bolognese (GF pasta)" → "Spaghetti bolognese"
+function gfText(s){
+  s = String(s ?? "");
+  if (diet.gf) return s;
+  const out = s.replace(/\s*\(GF[^)]*\)/g, "").replace(/\bGF\s+/g, "").replace(/\bgluten[- ]free\s+(?=[a-z])/gi, "").replace(/\s{2,}/g, " ").trim();
+  return out && /^[A-Z]/.test(s) ? out[0].toUpperCase() + out.slice(1) : out;
+}
+// Drop sentences about gluten from notes when Gluten free is off
+function gfNote(s){
+  if (diet.gf || !s) return s || "";
+  return String(s).split(/(?<=\.)\s+/).filter(x => !/\bGF\b|gluten|coeliac/i.test(x)).join(" ");
+}
+function recipeText(r){
+  const ing = Array.isArray(r.ingredients) ? r.ingredients : String(r.ingredients || "").split("\n");
+  return [r.title, ...(r.key || []), ...ing, ...Object.keys(USES[r.id] || {}).map(id => BASE_PRODUCTS[id] ? BASE_PRODUCTS[id][0] : "")].join(" ");
+}
+const recipeHasNuts = r => !!r && hasNuts(recipeText(r));
+const nutOk = r => !diet.nutFree || !recipeHasNuts(r);
+const ideaOk = it => !diet.nutFree || !(hasNuts(it[0] + " " + (it[1] || "")) || (it[2] && recipeHasNuts(byId(it[2]))));
+// With Nut free on, a planned dinner that has nuts is replaced by a nut-free one not already in that week
+function nutSafeDinner(id, rot, i){
+  if (!diet.nutFree || !recipeHasNuts(byId(id))) return id;
+  const used = new Set(Object.values(ROTATION[rot]));
+  const cands = BUILTIN.filter(x => x.type === "dinner" && !used.has(x.id) && !recipeHasNuts(x));
+  return cands.length ? cands[(rot * 5 + i) % cands.length].id : id;
+}
+function renderDietBar(){
+  const g = document.getElementById("dietGF"), n = document.getElementById("dietNut"); if (!g) return;
+  g.checked = !!diet.gf; n.checked = !!diet.nutFree;
+  const kid = document.body.classList.contains("kidmode");
+  g.disabled = n.disabled = kid;
+  document.getElementById("dietNote").textContent = kid ? "Ask an adult to change these." :
+    diet.gf && diet.nutFree ? "Gluten-free and nut-free recipes and shopping." : diet.gf ? "Gluten-free recipes and shopping." : diet.nutFree ? "Nut-free recipes and shopping." : "All recipes, regular shopping.";
+  document.getElementById("tagline").textContent = "Fresh, whole-food dinners Monday to Friday, leftovers on the weekend." +
+    (diet.gf ? " Everything here is gluten free or has a gluten-free swap noted." : "") + (diet.nutFree ? " Recipes with nuts are left out." : "");
+  const sub = document.getElementById("ideasSub");
+  if (sub) sub.innerHTML = "Breakfasts, lunches and snacks. Tap <strong>Recipe &amp; ingredients</strong> for the full method and shopping list." + (diet.gf ? " GF means safe as written; check labels on packaged items." : "");
+  const sw = document.getElementById("gfSwaps"); if (sw) sw.hidden = !diet.gf;
+}
+// Redraw everything that depends on the diet
+function dietChanged(){
+  applyDiet(); renderDietBar();
+  ["renderAll", "renderIdeas", "renderPriceEditor", "renderCosts", "renderHousehold", "renderCalendar", "renderLunch", "renderPantry"]
+    .forEach(f => { if (typeof window[f] === "function") try{ window[f](); }catch(e){ console.error(e); } });
+}
+async function setDiet(changes){
+  diet = {...diet, ...changes}; dietChanged();
+  if (db) try{ await db.doc("settings/diet").set(diet); }catch{}
+}
+document.addEventListener("change", e => {
+  if (e.target.id === "dietGF") setDiet({gf: e.target.checked});
+  if (e.target.id === "dietNut") setDiet({nutFree: e.target.checked});
+});
+applyDiet();
 const money = n => "$" + n.toFixed(2);
 const money0 = n => "$" + Math.round(n).toLocaleString("en-AU");
 
@@ -1396,7 +1494,7 @@ function renderOptions(){
 function renderPriceEditor(){
   document.getElementById("priceRows").innerHTML = AISLE_NAMES.map(([a,label]) => {
     const ids = Object.keys(PRODUCTS).filter(id=>PRODUCTS[id][3]===a);
-    return `<tr class="ph"><th colspan="3">${label}</th></tr>` + ids.map(id=>`<tr><td>${esc(PRODUCTS[id][0])}<small>${esc(PRODUCTS[id][1])}</small></td><td class="num"><input type="number" step="0.05" min="0" inputmode="decimal" id="price-${id}" data-price="${id}" value="${price(id).toFixed(2)}" aria-label="Price of ${esc(PRODUCTS[id][0])}"></td><td>${priceOverrides[id]!=null?'<span class="chip ours">yours</span>':""}</td></tr>`).join("");
+    return `<tr class="ph"><th colspan="3">${label}</th></tr>` + ids.map(id=>`<tr><td>${esc(PRODUCTS[id][0])}<small>${esc(PRODUCTS[id][1])}</small></td><td class="num"><input type="number" step="0.05" min="0" inputmode="decimal" id="price-${id}" data-price="${id}" value="${price(id).toFixed(2)}" aria-label="Price of ${esc(PRODUCTS[id][0])}"></td><td>${priceOverrides[priceKey(id)]!=null?'<span class="chip ours">yours</span>':""}</td></tr>`).join("");
   }).join("");
 }
 
@@ -1436,7 +1534,7 @@ document.addEventListener("change", e => {
   if (c.dataset && c.dataset.price){
     const v = parseFloat(c.value); const id = c.dataset.price;
     if (!isFinite(v) || v < 0) { c.value = price(id).toFixed(2); return; }
-    if (Math.abs(v - PRODUCTS[id][2]) < 0.001) delete priceOverrides[id]; else priceOverrides[id] = Math.round(v*100)/100;
+    if (Math.abs(v - PRODUCTS[id][2]) < 0.001) delete priceOverrides[priceKey(id)]; else priceOverrides[priceKey(id)] = Math.round(v*100)/100;
     renderCosts(); renderWeek(); renderPriceEditor();
     const msg = document.getElementById("priceMsg");
     if (!db){ msg.textContent = "Updated for now. This browser can't save, so prices reset when you close it."; return; }
@@ -1915,11 +2013,11 @@ document.addEventListener("click", async e => {
 
 function card(r){
   return `<article class="card">
-    <h3>${esc(r.title)}</h3>
+    <h3>${esc(gfText(r.title))}</h3>
     <div class="meta">
       <span class="chip">${esc(r.type)}</span>
       ${r.time?`<span>${esc(r.time)}</span>`:""}
-      <span class="chip gf">GF</span>
+      ${diet.gf?'<span class="chip gf">GF</span>':""}${diet.nutFree?'<span class="chip okchip">nut free</span>':""}
       ${perServe(r)!=null?`<span class="cost">${money(perServe(r))}/serve</span>`:""}
       ${r.ours?'<span class="chip ours">Ours</span>':`<span>${esc(r.source)}</span>`}
     </div>
@@ -1933,13 +2031,15 @@ function card(r){
 function renderRecipes(){
   const types = ["all","dinner","breakfast","lunch","snack","ours"];
   document.getElementById("filters").innerHTML = types.map(t=>`<button aria-pressed="${t===filter}" data-filter="${t}">${t==="all"?"All":t==="ours"?"Our recipes":t[0].toUpperCase()+t.slice(1)}</button>`).join("");
-  const list = all().filter(r => filter==="all" || (filter==="ours" ? r.ours : r.type===filter));
-  document.getElementById("recipeGrid").innerHTML = list.length ? list.map(card).join("") : `<p class="empty">Nothing here yet. Add one from the "Add our recipe" tab.</p>`;
+  const shown = all().filter(r => filter==="all" || (filter==="ours" ? r.ours : r.type===filter));
+  const list = shown.filter(nutOk); const hidden = shown.length - list.length;
+  document.getElementById("recipeGrid").innerHTML = (hidden ? `<p class="tip gridnote">Nut free is on, so ${hidden} recipe${hidden>1?"s":""} with nuts ${hidden>1?"are":"is"} hidden.</p>` : "") +
+    (list.length ? list.map(card).join("") : `<p class="empty">Nothing here yet. Add one from the "Add our recipe" tab.</p>`);
   document.getElementById("oursGrid").innerHTML = ours.length ? ours.map(card).join("") : `<p class="empty">${db?"No family recipes yet. Add your first one above.":"Our recipes appear here once the page can save. Open the link in Safari or Chrome, not a private window."}</p>`;
 }
 
 function renderIdeas(){
-  const sec = (h, arr) => `<section><h3>${h}</h3><ul>${arr.map(([t,n,id])=>`<li>${esc(t)}${id?` <button class="linkbtn" data-open="${esc(id)}">Recipe &amp; ingredients</button>`:""}${n?`<small>${esc(n)}</small>`:""}</li>`).join("")}</ul></section>`;
+  const sec = (h, arr) => `<section><h3>${h}</h3><ul>${arr.filter(ideaOk).map(([t,n,id])=>{ const note = gfNote(n); return `<li>${esc(gfText(t))}${id?` <button class="linkbtn" data-open="${esc(id)}">Recipe &amp; ingredients</button>`:""}${note?`<small>${esc(note)}</small>`:""}</li>`; }).join("")}</ul></section>`;
   document.getElementById("ideas").innerHTML = sec("Breakfast",IDEAS.breakfast)+sec("Lunch",IDEAS.lunch)+sec("Snacks",IDEAS.snack);
   document.getElementById("swapRows").innerHTML = SWAPS.map(([a,b])=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join("");
 }
@@ -1951,10 +2051,11 @@ function openRecipe(id){
   const ing = full ? lines(r.ingredients) : r.key;
   const steps = full ? lines(r.method) : [];
   document.getElementById("dlgBody").innerHTML = `
-    <h3>${esc(r.title)}</h3>
+    <h3>${esc(gfText(r.title))}</h3>
     <div class="meta"><span class="chip">${esc(r.type)}</span>${r.time?`<span>${esc(r.time)}</span>`:""}${r.ours?'<span class="chip ours">Ours</span>':`<span>from ${esc(r.source)}</span>`}${r.left?'<span class="chip">leftover-friendly</span>':""}</div>
-    ${r.gf?`<div class="gfnote"><strong>Gluten free:</strong> ${esc(r.gf)}</div>`:""}
-    ${ing.length?`<div><div class="mlab">${full?"Ingredients":"Key ingredients"}${r.serves?` · serves ${r.serves}`:""}</div><ul>${ing.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}
+    ${diet.nutFree && recipeHasNuts(r) ? `<div class="gfnote nutnote"><strong>Contains nuts.</strong> Nut free is on, so this recipe is left out of plans and ideas.</div>` : ""}
+    ${r.gf && diet.gf?`<div class="gfnote"><strong>Gluten free:</strong> ${esc(r.gf)}</div>`:""}
+    ${ing.length?`<div><div class="mlab">${full?"Ingredients":"Key ingredients"}${r.serves?` · serves ${r.serves}`:""}</div><ul>${ing.map(x=>`<li>${esc(gfText(x))}</li>`).join("")}</ul></div>`:""}
     ${steps.length?`<div><div class="mlab">Method</div><ol>${steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>`:""}
     ${!full?'<p class="tip">Full ingredients and method are on the original site.</p>':""}
     ${full && typeof addToMyList === "function" ? `<div class="row"><button class="btn ghost" data-addlist="${esc(r.id)}">Add ingredients to a shopping list</button><span class="tip" id="addListMsg"></span></div>`:""}
@@ -2034,6 +2135,15 @@ renderAll(); renderIdeas(); renderOptions(); renderPriceEditor(); renderRoster()
   db.collection("watch").onSnapshot(snap => {
     watch = snap.docs.map(d => ({...d.data(), id:d.id}));
     renderSpecials(); renderCosts();
+  }, () => {});
+  db.doc("settings/diet").onSnapshot(async snap => {
+    if (snap.exists) diet = {gf: true, nutFree: false, ...snap.data()};
+    else {
+      // Families who ticked "Nut-free school" for lunchboxes before these boxes existed keep nut-free on
+      const ls = await db.doc("lunch/settings").get().catch(() => null);
+      diet = {gf: true, nutFree: !!(ls && ls.exists && ls.data().nutFree)};
+    }
+    dietChanged();
   }, () => {});
   db.doc("prices/overrides").onSnapshot(snap => {
     const d = snap.exists ? snap.data() : null;

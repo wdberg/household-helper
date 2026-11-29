@@ -748,6 +748,7 @@ function renderMyLogin(){
     if (!typingIn("acctBody")) renderAccount();
     if (!typingIn("myLoginBody")) renderMyLogin();
     renderLogins(); renderPeople(); checkJoins();
+    if (typeof renderDietBar === "function") renderDietBar(); // kids can see but not change the diet boxes
   };
   // Opening the Family tab shows the latest list of logins and invites
   document.addEventListener("click", e => { const t = e.target.closest("[data-view='family']"); if (t && Cloud.fam) renderLogins(); });

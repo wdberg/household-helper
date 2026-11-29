@@ -36,7 +36,7 @@ function recipesFor(name){
   const words = String(name).toLowerCase().replace(/[^a-z\s]/g, " ").split(/\s+/).filter(w => w.length >= 3 && !GENERIC.has(w));
   if (!words.length) return [];
   const stems = words.map(w => w.replace(/(es|s)$/, ""));
-  return all().filter(r => {
+  return all().filter(r => nutOk(r)).filter(r => {
     const txt = [r.title, ...(r.key || []), ...(Array.isArray(r.ingredients) ? r.ingredients : String(r.ingredients || "").split("\n"))].join(" ").toLowerCase();
     return stems.some(s => new RegExp("\\b" + s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).test(txt));
   }).slice(0, 3);
@@ -56,7 +56,7 @@ function renderPantryAlerts(){
   document.getElementById("useSoon").innerHTML = `<ul class="uselist">${list.map(it => {
     const rs = recipesFor(it.name);
     return `<li><span><span class="ub ${useState(it)}">${esc(useText(it))}</span> <strong>${esc(it.name)}</strong> · ${esc(qtyText(it))} in the ${esc(it.where)}</span>
-      ${rs.length ? `<span class="useideas">Ideas: ${rs.map(r => `<button class="linkbtn" data-open="${esc(r.id)}">${esc(r.title)}</button>`).join(", ")}</span>` : ""}</li>`;
+      ${rs.length ? `<span class="useideas">Ideas: ${rs.map(r => `<button class="linkbtn" data-open="${esc(r.id)}">${esc(gfText(r.title))}</button>`).join(", ")}</span>` : ""}</li>`;
   }).join("")}</ul>`;
 }
 function pantryRow(it){
