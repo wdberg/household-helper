@@ -366,7 +366,7 @@ ul.commonlist{list-style:none;margin:4px 0 0;padding:0}
 .code{font-family:var(--display);font-size:32px;letter-spacing:.18em;font-variant-numeric:tabular-nums}
 .code.sm{font-size:16px;letter-spacing:.12em}
 .captcha:empty{display:none}
-#acctPanel,#privacy,#commonPanel{scroll-margin-top:72px}
+#acctPanel,#privacy,#commonPanel,#howto{scroll-margin-top:72px}
 .joinalert{margin:10px 0 0;background:var(--frz-soft);align-items:flex-start}
 .joinalert .ja-main{flex:1 1 220px;min-width:0;display:grid;gap:4px}
 .joinalert ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
@@ -445,6 +445,10 @@ body.kidmode #lunchBody input{pointer-events:none}
 .stepsheet p{margin:0}
 .trolleybtn{text-decoration:none;display:inline-flex;align-items:center}
 .stepsheet .linkbtn.trolleybtn{display:inline}
+/* Instructions tab */
+.guide summary{cursor:pointer;display:grid;gap:2px}
+.guide summary h3{display:inline}
+.guide h4{font-family:var(--display);font-size:16px;margin:16px 0 4px}
 @media (prefers-reduced-motion:no-preference){.card,.day{transition:border-color .15s}.card:hover{border-color:var(--accent)}}
 </style>
 
@@ -486,6 +490,7 @@ body.kidmode #lunchBody input{pointer-events:none}
     <button role="tab" id="tab-specials" aria-selected="false" data-view="specials">Specials</button>
     <button role="tab" id="tab-household" aria-selected="false" data-view="household">Household</button>
     <button role="tab" id="tab-add" aria-selected="false" data-view="add">Add our recipe</button>
+    <button role="tab" id="tab-help" aria-selected="false" data-view="help">Instructions</button>
   </nav>
 
   <main>
@@ -706,6 +711,46 @@ body.kidmode #lunchBody input{pointer-events:none}
           <p class="tip">Questions? Ask the person who shared Household Helper with you.</p>
         </div>
       </details>
+    </section>
+
+    <section id="view-help" hidden>
+      <h2>Instructions</h2>
+      <p class="sub">Step-by-step guides for the main jobs in Household Helper.</p>
+
+      <details class="panel guide" open>
+        <summary><h3>Put your shopping list into Woolworths</h3><span class="tip">Also works for Coles and IGA</span></summary>
+        <p class="tip">Supermarkets don't let other apps fill your trolley, so you add each item yourself. <strong>Shop item by item</strong> makes it one tap per item.</p>
+        <ol class="steps">
+          <li><b>Open the order list.</b> Go to the <strong>Costs &amp; shopping</strong> tab.</li>
+          <li><b>Choose your shop.</b> At the top of the <strong>Online order list</strong> box, tap <strong>Woolworths</strong> (or Coles or IGA).</li>
+          <li><b>Tick what you already have.</b> Anything ticked is skipped.</li>
+          <li><b>Start.</b> Tap <strong>Shop item by item</strong>. A panel at the bottom shows the first item and how much to buy.</li>
+          <li><b>Add it to your trolley.</b> Tap <strong>Find at Woolworths ↗</strong>. The Woolworths app or website opens on that item. Tap <strong>Add to trolley</strong> and choose the size or amount shown in Household Helper.</li>
+          <li><b>Come back.</b> Switch back to Household Helper. The item ticks off and the next one appears. Made a mistake? Tap <strong>Undo</strong>.</li>
+          <li><b>Keep going.</b> Repeat for each item. Tap <strong>Already got it ✓</strong> for things you don't need, or <strong>Skip</strong> to come back to them at the end.</li>
+          <li><b>Check out.</b> When you see <strong>All done!</strong>, tap <strong>Open my Woolworths trolley ↗</strong> to check the total and check out.</li>
+        </ol>
+        <h4>Tips</h4>
+        <ul class="steps">
+          <li><strong>Next week, faster:</strong> once your trolley is full, save it as a list in the Woolworths app (Lists). Next time, add that whole list to your trolley in one tap and use Shop item by item only for the rest.</li>
+          <li><strong>Coles:</strong> tapping Find also copies the item's name. If a browser opens instead of the Coles app, paste it into the Coles app's search.</li>
+          <li><strong>IGA:</strong> each IGA store runs its own online shop, so Find searches IGA's product pages. Choose your store on IGA Shop first.</li>
+          <li><strong>Prices:</strong> the estimate in Household Helper won't exactly match Woolworths. Update prices from your receipt under <strong>Update prices</strong> on Costs &amp; shopping.</li>
+          <li><strong>Free delivery:</strong> keep each Woolworths order at $75 or more for $0 delivery with Delivery Unlimited.</li>
+        </ul>
+        <div class="row" style="margin-top:12px"><button class="btn" data-view="costs">Go to the order list →</button></div>
+      </details>
+
+      <div class="panel">
+        <h3>More guides</h3>
+        <ul class="steps">
+          <li><strong>Setting up your family, inviting people and signing in on another phone:</strong> <button class="linkbtn" data-helpgo="howto">open the family guide</button></li>
+          <li><strong>Daily reminders on your phone:</strong> <button class="linkbtn" data-helpgo="howto">open the reminders guide</button> (in the family guide)</li>
+          <li><strong>Forgot your password:</strong> <button class="linkbtn" data-helpgo="howto">open the password steps</button> (in the family guide)</li>
+          <li><strong>What's stored and who can see it:</strong> <button class="linkbtn" data-helpgo="privacy">open the privacy notice</button></li>
+          <li><strong>Installing the app on your phone:</strong> <button class="linkbtn" id="showInstallHelp">show the Home Screen steps</button></li>
+        </ul>
+      </div>
     </section>
 
     <section id="view-recipes" hidden>
@@ -2081,10 +2126,25 @@ function openRecipe(id){
 
 function setView(v){
   document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-selected", b.dataset.view===v));
-  ["week","calendar","chores","pantry","family","roster","recipes","ideas","costs","specials","household","add"].forEach(x=>document.getElementById("view-"+x).hidden = x!==v);
+  ["week","calendar","chores","pantry","family","roster","recipes","ideas","costs","specials","household","add","help"].forEach(x=>document.getElementById("view-"+x).hidden = x!==v);
 }
 
 function renderAll(){ renderWeek(); renderRecipes(); }
+
+// Instructions tab: jump to a guide that lives on another tab
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.helpgo){
+    setView("family");
+    const el = document.getElementById(b.dataset.helpgo);
+    if (el){ el.open = true; el.dataset.auto = "0"; el.scrollIntoView({block: "start"}); }
+  }
+  if (b.id === "showInstallHelp"){
+    const card = document.getElementById("installCard"); card.hidden = false;
+    try{ localStorage.removeItem("hh-hide-install"); }catch{}
+    window.scrollTo({top: 0, behavior: "smooth"});
+  }
+});
 
 document.addEventListener("click", async e => {
   const t = e.target.closest("button,a"); if(!t) return;
