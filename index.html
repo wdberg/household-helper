@@ -443,6 +443,8 @@ body.kidmode #lunchBody input{pointer-events:none}
 .ss-note{font-size:13.5px;color:var(--accent);font-weight:600}
 .stepsheet .ss-find{border:0;color:var(--accent-ink);background:var(--accent);padding:9px 16px;font-size:14px}
 .stepsheet p{margin:0}
+.trolleybtn{text-decoration:none;display:inline-flex;align-items:center}
+.stepsheet .linkbtn.trolleybtn{display:inline}
 @media (prefers-reduced-motion:no-preference){.card,.day{transition:border-color .15s}.card:hover{border-color:var(--accent)}}
 </style>
 
@@ -1475,7 +1477,7 @@ function renderCosts(){
     <details class="pantry-check"><summary>Pantry items used this week (${pantry.length}) · buy only if you've run out · ${money(b.pantry)} if all bought</summary>
       <ul class="cart">${pantry.map(row).join("")}</ul></details>
     <div class="cart-total"><span>Estimated total, excluding pantry items</span><strong>${money(b.checkout)}</strong></div>
-    <div class="row"><button class="btn" id="stepShop">Shop item by item</button><button class="btn ghost" id="copyCart">Copy list</button><button class="btn ghost" id="clearCart">Untick all</button>${needCount()?'<button class="btn ghost" id="clearNeeds">Order done: clear household &amp; scanned items</button>':""}<span class="tip" id="cartMsg"></span></div>`;
+    <div class="row"><button class="btn" id="stepShop">Shop item by item</button>${typeof trolleyButton === "function" ? trolleyButton() : ""}<button class="btn ghost" id="copyCart">Copy list</button><button class="btn ghost" id="clearCart">Untick all</button>${needCount()?'<button class="btn ghost" id="clearNeeds">Order done: clear household &amp; scanned items</button>':""}<span class="tip" id="cartMsg"></span></div>`;
 
   document.getElementById("storeToggle").innerHTML = storeToggleHtml();
 

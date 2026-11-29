@@ -7,6 +7,14 @@
 const STEP_KEY = "hh-stepshop";
 const stepState = () => { try{ return JSON.parse(sessionStorage.getItem(STEP_KEY) || "null"); }catch{ return null; } };
 const saveStep = st => { try{ st ? sessionStorage.setItem(STEP_KEY, JSON.stringify(st)) : sessionStorage.removeItem(STEP_KEY); }catch{} };
+// Where to see the real order total: Woolworths' trolley page, or the Coles / IGA online shop (their trolley is one tap from there)
+function trolleyLink(){
+  const st = typeof shopStore === "string" ? shopStore : "woolworths";
+  if (st === "coles") return {url: "https://www.coles.com.au/", label: "Open Coles to see my trolley", tip: "Tap the trolley at the top of the Coles app or site."};
+  if (st === "iga") return {url: "https://www.igashop.com.au/", label: "Open IGA Shop to see my trolley", tip: "Choose your IGA store, then tap the trolley."};
+  return {url: "https://www.woolworths.com.au/shop/cart", label: "Open my Woolworths trolley", tip: ""};
+}
+const trolleyButton = (cls = "btn ghost") => { const t = trolleyLink(); return `<a class="${cls} trolleybtn" href="${t.url}" target="_blank" rel="noopener"${t.tip ? ` title="${esc(t.tip)}"` : ""}>${esc(t.label)} ↗</a>`; };
 const cleanName = n => String(n).replace(/\s*\(.*?\)\s*/g, " ").replace(/^[\d.,/]+\s*(g|kg|ml|l|tbsp|tsp|cups?|x)?\s*/i, "").trim();
 
 // Everything still to buy this week, in aisle order: the order list, then family lists, then our recipes' extras
@@ -40,7 +48,8 @@ function renderStep(note){
   if (!items.length){
     el.innerHTML = `<div class="ss-top"><b>All done!</b><button class="xbtn" data-step="close" aria-label="Close">✕</button></div>
       <p>You've been through the whole list${doneN ? `: ${doneN} item${doneN > 1 ? "s" : ""} ticked off` : ""}${(st.skipped || []).length ? `, ${st.skipped.length} skipped` : ""}. Head to the ${esc(storeName())} trolley to check out.</p>
-      <div class="row">${(st.skipped || []).length ? '<button class="btn ghost" data-step="again">Go through skipped items</button>' : ""}<button class="btn" data-step="close">Finish</button></div>`;
+      <div class="row">${trolleyButton("btn")}${(st.skipped || []).length ? '<button class="btn ghost" data-step="again">Go through skipped items</button>' : ""}<button class="btn ghost" data-step="close">Finish</button></div>
+      ${trolleyLink().tip ? `<p class="tip">${esc(trolleyLink().tip)}</p>` : ""}`;
     return;
   }
   const it = items[0];
@@ -53,7 +62,7 @@ function renderStep(note){
       <button class="btn ghost" data-step="got">Already got it ✓</button>
       <button class="btn ghost" data-step="skip">Skip</button>
     </div>
-    <p class="tip">Add it to your trolley there, then come back here. It ticks off and the next item shows.</p>`;
+    <p class="tip">Add it to your trolley there, then come back here. It ticks off and the next item shows. ${trolleyButton("linkbtn")}</p>`;
 }
 
 async function stepAdvance(key, how){
