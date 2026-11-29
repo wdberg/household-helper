@@ -170,7 +170,7 @@ function dayCard(t){
   const w = Math.floor((t - PLAN_START) / (7 * DAY_MS)); const i = dowOf(t);
   const d = dayPlan(w, i); const k = dkey(t);
   const r = d.dinner ? byId(d.dinner) : null;
-  const dinner = d.mode === "leftovers" ? "Leftovers" : r ? r.title : "";
+  const dinner = d.mode === "leftovers" ? "Leftovers" : r ? gfText(r.title) : "";
   const cook = cookFor(t);
   const done = doneByDate[k] || {};
   const list = choresOn(t);

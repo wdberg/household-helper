@@ -9,6 +9,8 @@ Open https://wdberg.github.io/household-helper/ on your phone:
 
 ## What's in it
 
+- **Our diet:** two family-wide tick boxes, **Gluten free** and **Nut free**, under the sign-in bar. Gluten free off hides GF labels and buys regular bread, pasta and wraps; Nut free on leaves out recipes and ideas with nuts (dinners with nuts are swapped for nut-free ones) and swaps peanut butter for a seed spread. They apply to breakfast, lunch, dinner, lunchboxes, recipes, shopping lists and reminders.
+
 - **This week:** dinners, breakfasts and lunches for each day, with full recipes, and who's cooking.
 - **Calendar:** week and month views showing who cooks each night, the chores due each day, and events. Each person has their own shopping list for the week, and ticking chores earns stars.
 - **Pantry:** what's in the fridge, freezer and pantry with use-by dates. Items close to their date are flagged on This week and the calendar, with recipe ideas to use them up, and anything running out can go straight onto a shopping list. **What can I cook?** suggests recipes from what's in the pantry, favouring ones that use up food about to go off.

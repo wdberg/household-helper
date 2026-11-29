@@ -42,6 +42,31 @@ function localNow(tz: string, now = new Date()): { t: number; hm: string } {
 type Docs = Record<string, any>;
 const coll = (docs: Docs, name: string) => Object.entries(docs).filter(([k]) => k.startsWith(name + "/") && !k.slice(name.length + 1).includes("/")).map(([k, v]) => ({ ...v, id: k.slice(name.length + 1) }));
 
+// ----- The family's diet: the app's Gluten free and Nut free boxes -----
+const NUT_WORDS = /\b(nuts?|peanuts?|almonds?|cashews?|hazelnuts?|walnuts?|pecans?|pistachios?|macadamias?|brazil nuts?|nutella|satay|praline|marzipan|almond meal|peanut butter)\b/i;
+const hasNuts = (t: string) => NUT_WORDS.test(String(t || "").replace(/\bnut[- ]free\b/gi, ""));
+function dietOf(docs: Docs) {
+  const d = docs["settings/diet"];
+  return d ? { gf: d.gf !== false, nutFree: !!d.nutFree } : { gf: true, nutFree: !!(docs["lunch/settings"] || {}).nutFree };
+}
+// Names without "GF" when Gluten free is off, as in the app
+function gfText(s: string, gf: boolean) {
+  if (gf || !s) return s;
+  const out = s.replace(/\s*\(GF[^)]*\)/g, "").replace(/\bGF\s+/g, "").replace(/\bgluten[- ]free\s+(?=[a-z])/gi, "").replace(/\s{2,}/g, " ").trim();
+  return out && /^[A-Z]/.test(s) ? out[0].toUpperCase() + out.slice(1) : out;
+}
+function recipeHasNuts(id: string, docs: Docs) {
+  if ((PLAN.nuts as string[]).includes(id)) return true;
+  const r = docs[`recipes/${id}`]; return !!r && hasNuts(`${r.title || ""} ${r.ingredients || ""}`);
+}
+// With Nut free on, a dinner with nuts is replaced by a nut-free one not already in that week (same rule as the app)
+function nutSafeDinner(id: string, rot: number, i: number, docs: Docs, nutFree: boolean) {
+  if (!nutFree || !recipeHasNuts(id, docs)) return id;
+  const used = new Set(Object.values((PLAN.ROTATION as Record<string, string>[])[rot]));
+  const cands = (PLAN.dinners as string[]).filter(x => !used.has(x) && !recipeHasNuts(x, docs));
+  return cands.length ? cands[(rot * 5 + i) % cands.length] : id;
+}
+
 // ----- Tonight's dinner: the same rules as the app's 4-week plan and roster -----
 // deno-lint-ignore no-explicit-any
 function rosterSegments(c: any): [string, number][] | null {
@@ -65,7 +90,10 @@ function dinnerFor(t: number, docs: Docs): string | null {
     const list: string[] = t >= freezerFrom ? PLAN.FREEZER : PLAN.EASY; id = list[((n % list.length) + list.length) % list.length];
   } else if (i < 5) id = swaps[`w${rot + 1}-${k}`] || (PLAN.ROTATION as Record<string, string>[])[rot][k];
   else return "leftovers";
-  return (PLAN.titles as Record<string, string>)[id] || (docs[`recipes/${id}`] || {}).title || null;
+  const diet = dietOf(docs);
+  id = nutSafeDinner(id, rot, i, docs, diet.nutFree);
+  const title = (PLAN.titles as Record<string, string>)[id] || (docs[`recipes/${id}`] || {}).title || null;
+  return title ? gfText(title, diet.gf) : null;
 }
 
 // ----- Chores: the same rules as the app -----
@@ -124,7 +152,8 @@ function buildReminder(docs: Docs, sub: any, role: string, t: number): string[] 
     const tom = t + DAY; const di = dowOf(tom);
     const kids: string[] = ((docs["lunch/settings"] || {}).kids || []).filter((id: string) => name(id));
     if (di < 5 && kids.length) {
-      const bits = kids.map(id => { const day = ((docs[`lunch/${dkey(mondayOf(tom))}-${id}`] || {}).days || {})[DOW[di]] || {}; return day.main ? `${name(id)}: ${day.main}` : `${name(id)}: not planned yet`; });
+      const gf = dietOf(docs).gf;
+      const bits = kids.map(id => { const day = ((docs[`lunch/${dkey(mondayOf(tom))}-${id}`] || {}).days || {})[DOW[di]] || {}; return day.main ? `${name(id)}: ${gfText(day.main, gf)}` : `${name(id)}: not planned yet`; });
       lines.push(`🍱 Tomorrow's lunchboxes: ${bits.join("; ")}.`);
     }
   }
