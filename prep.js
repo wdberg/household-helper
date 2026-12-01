@@ -62,6 +62,7 @@ function renderPrep(){
       <div class="row">
         ${r ? `<button class="linkbtn" data-open="${esc(r.id)}">Recipe</button>` : ""}
         <button class="swapbtn prepedit" data-prepswap="${kind}" data-idx="${idx}">⇄ Swap</button>
+        ${addMealBtn(title, id, prepDayFor(prepMonday()))}
         <label class="prepdone"><input type="checkbox" data-prepdone="${kind}-${idx}"${done ? " checked" : ""}> Cooked &amp; packed</label>
       </div></article>`;
   };

@@ -387,7 +387,7 @@ ol.steps li b{display:block}
 body.kidmode .adultonly, body.kidmode #choreStarter, body.kidmode [data-choreedit], body.kidmode [data-choredel],
 body.kidmode .pitem .qty button, body.kidmode [data-ptbatch], body.kidmode [data-ptedit], body.kidmode [data-ptdel],
 body.kidmode [data-pdel], body.kidmode [data-cookday], body.kidmode [data-evopen], body.kidmode [data-evdel],
-body.kidmode .mrow:has(select.swap), body.kidmode .swaprow, body.kidmode #tab-add, body.kidmode #tab-roster, body.kidmode #view-costs details.prices,
+body.kidmode .mrow:has(select.swap), body.kidmode [data-swapmeal], body.kidmode .onlist, body.kidmode #tab-add, body.kidmode #tab-roster, body.kidmode #view-costs details.prices,
 body.kidmode label.restore, body.kidmode #restoreBtn, body.kidmode #view-specials .panel:has(.wadd), body.kidmode #resetPrices{display:none!important}
 body.kidmode #peopleBody input, body.kidmode #cookBody select{pointer-events:none;opacity:.75}
 /* Lunchbox planner */
@@ -451,6 +451,9 @@ body.kidmode #lunchBody input{pointer-events:none}
 .guide h4{font-family:var(--display);font-size:16px;margin:16px 0 4px}
 /* Swap breakfast, lunch, dinner */
 .swaprow{margin-top:-4px}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px}
+.swapbtn.addmeal{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+.swapbtn.onlist{background:none;color:var(--muted);font-weight:500}
 .swapbtn{justify-self:start;background:var(--sunk);border:1px solid var(--line);color:var(--ink);font:600 12.5px var(--body);border-radius:99px;padding:3px 10px;cursor:pointer}
 .swapbtn:hover{border-color:var(--accent)}
 .swaplist{display:grid;gap:6px;max-height:50vh;overflow:auto;margin:6px 0}
@@ -1300,7 +1303,7 @@ function renderWeek(){
     const dk = new Date(d.t).toISOString().slice(0, 10);
     const swapBtn = (meal, label) => `<button class="swapbtn" data-swapmeal="${meal}" data-swapday="${dk}" data-swapi="${i}" aria-label="Swap ${name} ${meal}">⇄ ${label}</button>`;
     const swappedChip = '<span class="chip okchip">swapped</span>';
-    dinnerRow = dinnerRow.replace(/<\/div><\/div>$/, `${d.dnSwapped ? swappedChip : ""}</div></div>`) + `<div class="mrow swaprow"><span></span>${swapBtn("dinner", d.mode === "leftovers" ? "Cook something instead" : "Swap dinner")}</div>`;
+    dinnerRow = dinnerRow.replace(/<\/div><\/div>$/, `${d.dnSwapped ? swappedChip : ""}</div></div>`) + `<div class="mrow swaprow"><span></span><div class="btnrow">${swapBtn("dinner", d.mode === "leftovers" ? "Cook something instead" : "Swap dinner")}${d.mode === "cook" || d.mode === "easy" ? '<button class="swapbtn onlist" data-view="costs" title="This dinner\'s ingredients are added to the order list automatically">✓ On the order list</button>' : ""}</div></div>`;
     const batchRow = batch ? `<div class="mrow"><span class="mlab">Batch cook</span><span class="tip"><strong>You fly out ${fmt(nextAway)}.</strong> Cook double batches of ${FREEZER.map(id=>esc(gfText(byId(id).title))).join(", ")}. Portion for two, label with the date, freeze. That covers the swing.</span></div>` : "";
     return `<article class="${cls}">
       <div><div class="dn">${name.slice(0,3)}</div><div class="dd">${fmt(d.t)}</div>${d.st==="away"?'<div class="aw">away</div>':""}</div>
@@ -1308,9 +1311,9 @@ function renderWeek(){
         ${typeof cookRowHtml === "function" ? cookRowHtml(d.t) : ""}
         ${typeof prepRowHtml === "function" ? prepRowHtml(d.t) : ""}
         <div class="mrow"><span class="mlab">Breakfast</span><div class="dinner"><span>${esc(gfText(d.breakfast))}</span>${d.breakfastId?`<button class="linkbtn" data-open="${esc(d.breakfastId)}">Recipe</button>`:""}${d.bfSwapped ? swappedChip : ""}</div></div>
-        <div class="mrow swaprow"><span></span>${swapBtn("breakfast", "Swap breakfast")}</div>
+        <div class="mrow swaprow"><span></span><div class="btnrow">${swapBtn("breakfast", "Swap breakfast")}${typeof addMealBtn === "function" ? addMealBtn(d.breakfast, d.breakfastId, d.t) : ""}</div></div>
         <div class="mrow"><span class="mlab">Lunch</span><div class="dinner"><span>${esc(gfText(d.lunch))}</span>${d.lunchId?`<button class="linkbtn" data-open="${esc(d.lunchId)}">Recipe</button>`:""}${d.lnSwapped ? swappedChip : ""}</div></div>
-        <div class="mrow swaprow"><span></span>${swapBtn("lunch", "Swap lunch")}</div>
+        <div class="mrow swaprow"><span></span><div class="btnrow">${swapBtn("lunch", "Swap lunch")}${typeof addMealBtn === "function" ? addMealBtn(d.lunch, d.lunchId, d.t) : ""}</div></div>
         ${dinnerRow}${batchRow}
       </div>
     </article>`;
@@ -2153,6 +2156,7 @@ function card(r){
     </div>
     <div class="foot">
       <button class="linkbtn" data-open="${esc(r.id)}">Details</button>
+      ${typeof addMealBtn === "function" ? addMealBtn(r.title, r.id, null, "linkbtn") : ""}
       ${r.url?`<a class="linkbtn" href="${esc(r.url)}" target="_blank" rel="noopener">Open recipe ↗</a>`:""}
     </div>
   </article>`;
@@ -2169,7 +2173,7 @@ function renderRecipes(){
 }
 
 function renderIdeas(){
-  const sec = (h, arr) => `<section><h3>${h}</h3><ul>${arr.filter(ideaOk).map(([t,n,id])=>{ const note = gfNote(n); return `<li>${esc(gfText(t))}${id?` <button class="linkbtn" data-open="${esc(id)}">Recipe &amp; ingredients</button>`:""}${note?`<small>${esc(note)}</small>`:""}</li>`; }).join("")}</ul></section>`;
+  const sec = (h, arr) => `<section><h3>${h}</h3><ul>${arr.filter(ideaOk).map(([t,n,id])=>{ const note = gfNote(n); return `<li>${esc(gfText(t))}${id?` <button class="linkbtn" data-open="${esc(id)}">Recipe &amp; ingredients</button>`:""}${typeof addMealBtn === "function" ? " " + addMealBtn(t, id, null, "linkbtn") : ""}${note?`<small>${esc(note)}</small>`:""}</li>`; }).join("")}</ul></section>`;
   document.getElementById("ideas").innerHTML = sec("Breakfast",IDEAS.breakfast)+sec("Lunch",IDEAS.lunch)+sec("Snacks",IDEAS.snack);
   document.getElementById("swapRows").innerHTML = SWAPS.map(([a,b])=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join("");
 }
@@ -2188,7 +2192,7 @@ function openRecipe(id){
     ${ing.length?`<div><div class="mlab">${full?"Ingredients":"Key ingredients"}${r.serves?` · serves ${r.serves}`:""}</div><ul>${ing.map(x=>`<li>${esc(gfText(x))}</li>`).join("")}</ul></div>`:""}
     ${steps.length?`<div><div class="mlab">Method</div><ol>${steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>`:""}
     ${!full?'<p class="tip">Full ingredients and method are on the original site.</p>':""}
-    ${full && typeof addToMyList === "function" ? `<div class="row"><button class="btn ghost" data-addlist="${esc(r.id)}">Add ingredients to a shopping list</button><span class="tip" id="addListMsg"></span></div>`:""}
+    ${typeof addMealBtn === "function" ? `<div class="row">${addMealBtn(r.title, r.id, null, "btn ghost")}<span class="tip">${full ? "Adds the ingredients" : "Adds the main ingredients"} to your shopping list for this week.</span></div>`:""}
     <div class="row">
       ${r.url?`<a class="btn" href="${esc(r.url)}" target="_blank" rel="noopener">Open recipe ↗</a>`:""}
       ${r.ours && db?`<button class="btn danger" id="delBtn" data-id="${esc(r.id)}">Delete</button>`:""}
