@@ -460,6 +460,22 @@ body.kidmode #lunchBody input{pointer-events:none}
 .swapwhen{border:0;padding:0;margin:4px 0 6px;display:grid;gap:4px;font-size:14px}
 .swapwhen legend{font-size:13px;font-weight:600;padding:0}
 .swapwhen label{display:flex;gap:8px;align-items:flex-start}
+/* Meal prep */
+.prepopts{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;margin-top:8px}
+.prepopts .mlab{display:block;margin-bottom:4px}
+.prepopts .check{display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px}
+.prepopts input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.prepgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.prepcard{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:6px;align-content:start;min-width:0}
+.prepcard b{font-size:16px;line-height:1.3;overflow-wrap:anywhere}
+.prepcard.done{border-color:var(--accent);background:var(--accent-soft)}
+.pc-tags{display:flex;flex-wrap:wrap;gap:6px}
+.pc-tags:empty{display:none}
+.pc-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.prepcard .row{gap:10px 14px;align-items:center}
+.prepdone{display:inline-flex;gap:6px;align-items:center;font-size:13px;font-weight:600;cursor:pointer}
+.prepdone input{width:18px;height:18px;accent-color:var(--accent);margin:0}
+body.kidmode .prepedit{display:none!important}
 @media (prefers-reduced-motion:no-preference){.card,.day{transition:border-color .15s}.card:hover{border-color:var(--accent)}}
 </style>
 
@@ -491,6 +507,7 @@ body.kidmode #lunchBody input{pointer-events:none}
   <nav class="tabs" role="tablist">
     <button role="tab" id="tab-week" aria-selected="true" data-view="week">This week</button>
     <button role="tab" id="tab-calendar" aria-selected="false" data-view="calendar">Calendar</button>
+    <button role="tab" id="tab-prep" aria-selected="false" data-view="prep">Meal prep</button>
     <button role="tab" id="tab-chores" aria-selected="false" data-view="chores">Chores</button>
     <button role="tab" id="tab-pantry" aria-selected="false" data-view="pantry">Pantry</button>
     <button role="tab" id="tab-family" aria-selected="false" data-view="family">Family &amp; sign in</button>
@@ -541,6 +558,25 @@ body.kidmode #lunchBody input{pointer-events:none}
         <h3>Chore stars this week</h3>
         <div class="stars" id="calStars"></div>
       </div>
+    </section>
+
+    <section id="view-prep" hidden>
+      <h2>Weekend meal prep</h2>
+      <p class="sub">Cook 2 or 3 meals and a snack on one weekend day, ready for the busy week ahead. Each comes with its recipe and a Swap button.</p>
+      <div class="panel prepedit" id="prepSettings">
+        <label class="check remtoggle"><input type="checkbox" id="prepOn"> We meal prep on the weekend <span class="tip">(shows the prep day on This week)</span></label>
+        <div class="prepopts">
+          <div><span class="mlab">Prep day</span><div class="filters seg"><button data-prepday="sat" aria-pressed="false">Saturday</button><button data-prepday="sun" aria-pressed="true">Sunday</button></div></div>
+          <div><span class="mlab">Meals to cook</span><div class="filters seg"><button data-prepmeals="2" aria-pressed="false">2 meals</button><button data-prepmeals="3" aria-pressed="true">3 meals</button></div></div>
+          <label class="check"><input type="checkbox" id="prepSnack"> Include a snack</label>
+        </div>
+      </div>
+      <div class="weeknav">
+        <button class="btn ghost" id="prepPrev" aria-label="Previous week">←</button>
+        <div class="wk"><div id="prepLabel" class="wl"></div><div id="prepSub" class="wr"></div><button class="linkbtn" id="prepToday">Back to the next prep day</button></div>
+        <button class="btn ghost" id="prepNext" aria-label="Next week">→</button>
+      </div>
+      <div class="panel" id="prepBody"></div>
     </section>
 
     <section id="view-chores" hidden>
@@ -750,6 +786,18 @@ body.kidmode #lunchBody input{pointer-events:none}
           <li><strong>Free delivery:</strong> keep each Woolworths order at $75 or more for $0 delivery with Delivery Unlimited.</li>
         </ul>
         <div class="row" style="margin-top:12px"><button class="btn" data-view="costs">Go to the order list →</button></div>
+      </details>
+
+      <details class="panel guide">
+        <summary><h3>Weekend meal prep</h3><span class="tip">Cook ahead for the week</span></summary>
+        <ol class="steps">
+          <li><b>Set it up.</b> On the <strong>Meal prep</strong> tab, tick <strong>We meal prep on the weekend</strong>, then choose Saturday or Sunday, 2 or 3 meals, and whether to include a snack.</li>
+          <li><b>Pick the meals.</b> The tab suggests meals that keep well. Tap <strong>⇄ Swap</strong> on any of them to choose another; snacks can also be typed in.</li>
+          <li><b>Shop for it.</b> Tap <strong>Add prep ingredients to the shopping list</strong>. They go on Everyone's list for the week you'll shop.</li>
+          <li><b>Cook.</b> On prep day, open each <strong>Recipe</strong> and tick <strong>Cooked &amp; packed</strong> as you go. The prep day also shows on This week.</li>
+          <li><b>Eat it.</b> Use <strong>Swap dinner</strong> or <strong>Swap lunch</strong> on This week to put prepped meals on the nights you'll eat them.</li>
+        </ol>
+        <div class="row" style="margin-top:12px"><button class="btn" data-view="prep">Go to Meal prep →</button></div>
       </details>
 
       <div class="panel">
@@ -1258,6 +1306,7 @@ function renderWeek(){
       <div><div class="dn">${name.slice(0,3)}</div><div class="dd">${fmt(d.t)}</div>${d.st==="away"?'<div class="aw">away</div>':""}</div>
       <div class="meals">
         ${typeof cookRowHtml === "function" ? cookRowHtml(d.t) : ""}
+        ${typeof prepRowHtml === "function" ? prepRowHtml(d.t) : ""}
         <div class="mrow"><span class="mlab">Breakfast</span><div class="dinner"><span>${esc(gfText(d.breakfast))}</span>${d.breakfastId?`<button class="linkbtn" data-open="${esc(d.breakfastId)}">Recipe</button>`:""}${d.bfSwapped ? swappedChip : ""}</div></div>
         <div class="mrow swaprow"><span></span>${swapBtn("breakfast", "Swap breakfast")}</div>
         <div class="mrow"><span class="mlab">Lunch</span><div class="dinner"><span>${esc(gfText(d.lunch))}</span>${d.lunchId?`<button class="linkbtn" data-open="${esc(d.lunchId)}">Recipe</button>`:""}${d.lnSwapped ? swappedChip : ""}</div></div>
@@ -2150,7 +2199,7 @@ function openRecipe(id){
 
 function setView(v){
   document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-selected", b.dataset.view===v));
-  ["week","calendar","chores","pantry","family","roster","recipes","ideas","costs","specials","household","add","help"].forEach(x=>document.getElementById("view-"+x).hidden = x!==v);
+  ["week","calendar","prep","chores","pantry","family","roster","recipes","ideas","costs","specials","household","add","help"].forEach(x=>document.getElementById("view-"+x).hidden = x!==v);
 }
 
 function renderAll(){ renderWeek(); renderRecipes(); }
@@ -2431,6 +2480,7 @@ if (navigator.storage && navigator.storage.persist){ navigator.storage.persist()
 <script src="cook.js"></script>
 <script src="reminders.js"></script>
 <script src="stepshop.js"></script>
+<script src="prep.js"></script>
 
 </body>
 </html>
