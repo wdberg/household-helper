@@ -252,13 +252,27 @@ async function addShop(name, personId, week){
   if (!canSave()) return;
   await db.collection("shop").add({name: name.slice(0, 80), person: personId || "all", week, done: false, created: Date.now()});
 }
-async function addToMyList(recipeId){
-  const r = byId(recipeId); if (!r) return 0;
+/* ---------- Add any meal's main ingredients to a shopping list ---------- */
+// The written ingredient list, or for web recipes the main products the app shops for (pantry staples left out)
+function mealIngredients(r){
   const lines = (Array.isArray(r.ingredients) ? r.ingredients : String(r.ingredients || "").split("\n")).map(x => x.trim()).filter(Boolean);
-  const wk = dkey(thisMonday()); const who = person(me) ? me : "all";
-  for (const l of lines) await addShop(`${l} (${r.title})`, who, wk);
-  return lines.length;
+  if (lines.length) return lines;
+  if (USES[r.id]) return Object.keys(USES[r.id]).filter(p => PRODUCTS[p] && !PRODUCTS[p][4]).map(p => PRODUCTS[p][0]);
+  return r.key || [];
 }
+// Adds to this phone's person's list (or Everyone's) for the week of `day` (default this week), skipping anything already there
+async function addMealToList(name, id, day){
+  const r = id ? byId(id) : null;
+  const wk = dkey(day != null ? mondayOf(day) : thisMonday()); const who = person(me) ? me : "all";
+  const label = gfText(r ? r.title : name);
+  const items = r ? mealIngredients(r).map(x => `${gfText(x)} (${label})`) : [label];
+  const have = new Set(shopItems.filter(x => x.week === wk).map(x => x.name.toLowerCase()));
+  const add = [...new Set(items)].filter(x => !have.has(x.toLowerCase()));
+  for (const x of add) await addShop(x, who, wk);
+  return {added: add.length, total: items.length, label, wk};
+}
+async function addToMyList(recipeId){ return (await addMealToList("", recipeId)).added; }
+const addMealBtn = (name, id, day, cls = "swapbtn addmeal") => `<button class="${cls}" data-addmeal="1" data-name="${esc(name || "")}" data-id="${esc(id || "")}"${day != null ? ` data-day="${dkey(day)}"` : ""} aria-label="Add ${esc(gfText(name || (byId(id) || {}).title || "meal"))} to the shopping list">+ Shopping list</button>`;
 
 /* Family lists also appear in the online order list */
 const familyShopForWeek = start => shopItems.filter(x => x.week === dkey(start) && !x.done);
@@ -423,6 +437,16 @@ document.addEventListener("click", async e => {
     }
     b.disabled = false;
     msg.textContent = `Added ${picked.length} chore${picked.length > 1 ? "s" : ""}. They're on the calendar now; edit any of them in the list below.`;
+  }
+  if (d.addmeal){
+    if (!canSave()){ if (typeof toast === "function") toast("This browser can't save."); return; }
+    b.disabled = true; const old = b.textContent;
+    const res = await addMealToList(d.name, d.id, d.day ? fromKey(d.day) : null);
+    const who = person(me) ? person(me).name + "'s" : "Everyone's";
+    const text = res.added ? `Added ${res.added} item${res.added > 1 ? "s" : ""} for ${res.label} to ${who} shopping list for the week of ${fmt(fromKey(res.wk))}.` : `${res.label} is already on the shopping list for that week.`;
+    if (typeof toast === "function") toast(text, 5000);
+    b.textContent = res.added ? "✓ Added" : "✓ On the list";
+    setTimeout(() => { b.textContent = old; b.disabled = false; }, 2500);
   }
   if (d.addlist){
     const msg = document.getElementById("addListMsg");
