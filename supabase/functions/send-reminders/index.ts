@@ -84,14 +84,17 @@ function dinnerFor(t: number, docs: Docs): string | null {
   if (segs && start != null) { let i = Math.floor((t - start) / DAY); i = ((i % cycle) + cycle) % cycle; for (const [s, n] of segs) { if (i < n) { st = s; break; } i -= n; } }
   const w = Math.floor((t - PLAN_START) / (7 * DAY)); const rot = ((w % 4) + 4) % 4; const i = dowOf(t); const k = DOW[i];
   const swaps = (docs["plan/rotation"] || {}).dinners || {};
-  let id: string;
+  let id: string | null = null;
   if (st === "away" && segs && start != null) {
     const n = Math.floor((t - start) / DAY); const freezerFrom = start + segs[0][1] * DAY;
     const list: string[] = t >= freezerFrom ? PLAN.FREEZER : PLAN.EASY; id = list[((n % list.length) + list.length) % list.length];
   } else if (i < 5) id = swaps[`w${rot + 1}-${k}`] || (PLAN.ROTATION as Record<string, string>[])[rot][k];
-  else return "leftovers";
   const diet = dietOf(docs);
-  id = nutSafeDinner(id, rot, i, docs, diet.nutFree);
+  if (id) id = nutSafeDinner(id, rot, i, docs, diet.nutFree);
+  // A dinner swapped for just this day (from the app's Swap dinner button)
+  const dayId = (docs[`plandays/${dkey(t)}`] || {}).dinner;
+  if (dayId && !(diet.nutFree && recipeHasNuts(dayId, docs))) id = dayId;
+  if (!id) return "leftovers";
   const title = (PLAN.titles as Record<string, string>)[id] || (docs[`recipes/${id}`] || {}).title || null;
   return title ? gfText(title, diet.gf) : null;
 }
