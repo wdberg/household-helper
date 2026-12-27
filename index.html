@@ -479,6 +479,11 @@ body.kidmode #lunchBody input{pointer-events:none}
 .prepdone{display:inline-flex;gap:6px;align-items:center;font-size:13px;font-weight:600;cursor:pointer}
 .prepdone input{width:18px;height:18px;accent-color:var(--accent);margin:0}
 body.kidmode .prepedit{display:none!important}
+/* Vegetarian tab */
+.veghead{font-family:var(--display);font-size:19px;margin:22px 0 8px;display:flex;gap:8px;align-items:baseline}
+.vegcard .vegnote{margin:0;font-size:12.5px}
+.vegcard .foot{flex-wrap:wrap;gap:8px 14px}
+body.kidmode .vegplan{display:none!important}
 @media (prefers-reduced-motion:no-preference){.card,.day{transition:border-color .15s}.card:hover{border-color:var(--accent)}}
 </style>
 
@@ -511,6 +516,7 @@ body.kidmode .prepedit{display:none!important}
     <button role="tab" id="tab-week" aria-selected="true" data-view="week">This week</button>
     <button role="tab" id="tab-calendar" aria-selected="false" data-view="calendar">Calendar</button>
     <button role="tab" id="tab-prep" aria-selected="false" data-view="prep">Meal prep</button>
+    <button role="tab" id="tab-veg" aria-selected="false" data-view="veg">Vegetarian</button>
     <button role="tab" id="tab-chores" aria-selected="false" data-view="chores">Chores</button>
     <button role="tab" id="tab-pantry" aria-selected="false" data-view="pantry">Pantry</button>
     <button role="tab" id="tab-family" aria-selected="false" data-view="family">Family &amp; sign in</button>
@@ -580,6 +586,12 @@ body.kidmode .prepedit{display:none!important}
         <button class="btn ghost" id="prepNext" aria-label="Next week">→</button>
       </div>
       <div class="panel" id="prepBody"></div>
+    </section>
+
+    <section id="view-veg" hidden>
+      <div class="panel-head"><h2>Vegetarian &amp; pescatarian</h2><div class="filters seg" aria-label="Show"><button data-vegmode="veg" aria-pressed="true">Vegetarian</button><button data-vegmode="fish" aria-pressed="false">Pescatarian</button></div></div>
+      <p class="sub"><span id="vegIntro"></span> Every meal is gluten free or has a gluten-free swap noted. Tap <strong>Put on This week</strong> to plan one for a day, or <strong>+ Shopping list</strong> to add its ingredients.</p>
+      <div id="vegBody"></div>
     </section>
 
     <section id="view-chores" hidden>
@@ -966,6 +978,7 @@ body.kidmode .prepedit{display:none!important}
           <label>Meal<select id="f-type"><option value="dinner">Dinner</option><option value="breakfast">Breakfast</option><option value="lunch">Lunch</option><option value="snack">Snack</option></select></label>
           <label>Time<input id="f-time" placeholder="e.g. 35 min"></label>
         </div>
+        <label>Diet<select id="f-diet"><option value="">Has meat or chicken</option><option value="veg">Vegetarian</option><option value="fish">Pescatarian (has fish or seafood)</option></select></label>
         <label>Rough cost for 2 serves <span style="font-weight:400">(optional, in dollars)</span><input id="f-cost" type="number" step="0.5" min="0" inputmode="decimal" placeholder="e.g. 14"></label>
         <label>Ingredients <span style="font-weight:400">(one per line)</span><textarea id="f-ing" placeholder="500g chicken thighs&#10;2 zucchini&#10;1 tbsp olive oil"></textarea></label>
         <label>Method <span style="font-weight:400">(one step per line)</span><textarea id="f-method" placeholder="Heat oven to 200°C&#10;Toss veg in oil…"></textarea></label>
@@ -1128,6 +1141,65 @@ BUILTIN.push(
    method:["Heat the oven to 180°C and line a 20 x 30cm slice tin with baking paper.","Whisk the eggs and milk with salt and pepper.","Squeeze the liquid out of the zucchini. Spread the zucchini, spinach and capsicum in the tin and scatter with both cheeses.","Pour the egg over the top.","Bake 30–35 minutes until set in the middle. Cool, then cut into 12 squares.","Keeps 3–4 days in the fridge, or freeze slices for up to 2 months."],
    gf:"Naturally gluten free."}
 );
+
+/* Vegetarian and pescatarian dinners, written for this app: gluten free, serves 4 */
+BUILTIN.push(
+  {id:"v-chickpea-curry",type:"dinner",diet:"veg",title:"Chickpea, spinach & coconut curry",source:HH,time:"30 min",serves:4,left:true,
+   ingredients:["1 tbsp olive oil","1 brown onion, diced","3 cloves garlic, crushed","1 tbsp grated ginger","2 tbsp mild curry powder","2 x 400g tins chickpeas, drained","400g tin crushed tomatoes","400ml tin coconut milk","2 big handfuls baby spinach","1 lime","Jasmine rice, to serve"],
+   method:["Heat the oil in a large pan over medium heat. Cook the onion for 5 minutes until soft.","Add the garlic, ginger and curry powder and stir for 1 minute until fragrant.","Add the chickpeas, tomatoes and coconut milk. Simmer for 15 minutes, stirring now and then.","Stir through the spinach until wilted, then squeeze in the lime juice and season with salt.","Serve with rice. Keeps 4 days in the fridge and freezes well."],
+   gf:"Naturally gluten free. Check the curry powder is labelled GF."},
+  {id:"v-bean-tacos",type:"dinner",diet:"veg",title:"Black bean & sweet potato tacos",source:HH,time:"35 min",serves:4,
+   ingredients:["2 sweet potatoes, cut into 1.5cm cubes","2 tbsp olive oil","1 sachet taco seasoning","2 x 400g tins black beans, drained and rinsed","12 small corn tortillas","1 avocado, sliced","1 cup grated tasty cheese","2 cups coleslaw mix","1 lime","Greek yoghurt, to serve"],
+   method:["Heat the oven to 200°C. Toss the sweet potato with half the oil and half the taco seasoning. Roast 25 minutes until golden.","Warm the beans in a pan with the rest of the seasoning and a splash of water. Mash a few with a fork.","Toss the coleslaw with a squeeze of lime and a pinch of salt.","Warm the tortillas in a dry pan or wrapped in foil in the oven.","Fill the tortillas with beans, sweet potato, slaw, avocado, cheese and a spoon of yoghurt."],
+   gf:"Corn tortillas and the taco seasoning must be labelled gluten free."},
+  {id:"v-lentil-pie",type:"dinner",diet:"veg",title:"Mushroom & lentil cottage pie, sweet potato top",source:HH,time:"1 hr",serves:6,left:true,
+   ingredients:["1 tbsp olive oil","1 brown onion, diced","2 carrots, diced","2 celery sticks, diced","500g mushrooms, chopped","2 cloves garlic, crushed","2 x 400g tins brown lentils, drained","400g tin crushed tomatoes","1 cup vegetable stock","1 tsp dried thyme","3 sweet potatoes, peeled and chopped","2 tbsp butter","1/2 cup grated cheese"],
+   method:["Boil the sweet potato for 15 minutes until soft. Drain and mash with the butter and a pinch of salt.","Heat the oven to 200°C. Cook the onion, carrot and celery in the oil for 8 minutes.","Add the mushrooms and garlic and cook until the mushrooms are soft and browned.","Stir in the lentils, tomatoes, stock and thyme. Simmer 10 minutes until thick.","Spoon into a baking dish, top with the mash and cheese, and bake 20 minutes until golden. Freezes well in portions."],
+   gf:"Use a vegetable stock labelled gluten free."},
+  {id:"v-fried-rice",type:"dinner",diet:"veg",title:"Veggie fried rice with egg",source:HH,time:"25 min",serves:4,
+   ingredients:["4 cups cooked jasmine rice, ideally from the day before","4 eggs, lightly beaten","1 tbsp oil","2 cloves garlic, crushed","1 carrot, finely diced","1 red capsicum, diced","1 cup frozen peas","3 tbsp tamari"],
+   method:["Heat half the oil in a large frying pan or wok. Pour in the egg, scramble until just set, then tip onto a plate.","Add the rest of the oil and cook the garlic, carrot and capsicum for 3 minutes.","Add the peas and the rice. Stir-fry over high heat for 5 minutes, breaking up any clumps.","Stir in the tamari and the egg. Taste and add more tamari if you like."],
+   gf:"Use tamari, or a soy sauce labelled gluten free."},
+  {id:"v-tofu-stirfry",type:"dinner",diet:"veg",title:"Crispy tofu & veg stir-fry with rice noodles",source:HH,time:"30 min",serves:4,
+   ingredients:["2 x 300g blocks firm tofu, cubed","2 tbsp cornflour","2 tbsp oil","375g rice noodles","1 red capsicum, sliced","300g green beans, trimmed","2 cloves garlic, crushed","3 tbsp tamari","1 tbsp honey","1 lime"],
+   method:["Pat the tofu dry and toss with the cornflour. Fry in the oil over medium-high heat until crisp on all sides. Set aside.","Soak or cook the rice noodles as the packet says, then drain.","In the same pan, stir-fry the capsicum, beans and garlic for 3–4 minutes.","Add the noodles, tofu, tamari, honey and a squeeze of lime. Toss until hot."],
+   gf:"Check the cornflour is maize (labelled GF) and use tamari."},
+  {id:"v-pumpkin-quinoa",type:"dinner",diet:"veg",title:"Roast pumpkin, feta & quinoa salad",source:HH,time:"40 min",serves:4,left:true,
+   ingredients:["1/2 butternut pumpkin, cut into 2cm cubes","2 tbsp olive oil","1 cup quinoa, rinsed","400g tin chickpeas, drained","2 big handfuls baby spinach","100g feta, crumbled","2 tbsp pepitas","Dressing: 3 tbsp olive oil, juice of 1 lemon, 1 tsp honey, salt"],
+   method:["Heat the oven to 200°C. Toss the pumpkin with the oil and salt and roast 25–30 minutes.","Simmer the quinoa in 2 cups water, covered, for 12 minutes. Rest 5 minutes and fluff with a fork.","Shake the dressing ingredients together in a jar.","Toss the quinoa, chickpeas, spinach and pumpkin with the dressing. Top with feta and pepitas.","Leftovers make a good lunch for 2–3 days."],
+   gf:"Naturally gluten free."},
+  {id:"p-garlic-prawn-pasta",type:"dinner",diet:"fish",title:"Garlic prawn & zucchini spaghetti (GF pasta)",source:HH,time:"25 min",serves:4,
+   ingredients:["400g gluten-free spaghetti","500g raw peeled prawns","2 zucchini, grated or sliced into ribbons","4 cloves garlic, sliced","250g cherry tomatoes, halved","3 tbsp olive oil","1 lemon","Pinch of chilli flakes (optional)","Parmesan, to serve"],
+   method:["Cook the spaghetti in salted water as the packet says. Keep a cup of the water, then drain.","Meanwhile heat the oil and cook the garlic and chilli for 1 minute. Add the prawns and cook 2–3 minutes until pink.","Add the zucchini and tomatoes and cook 2 minutes.","Toss through the spaghetti with a splash of the pasta water, the lemon zest and juice. Serve with parmesan."],
+   gf:"Use spaghetti labelled gluten free."},
+  {id:"p-baked-fish",type:"dinner",diet:"fish",title:"Lemon & herb baked fish with crispy potatoes",source:HH,time:"40 min",serves:4,
+   ingredients:["4 white fish fillets (about 600g)","800g potatoes, cut into wedges","3 tbsp olive oil","2 lemons","Small bunch parsley or dill, chopped","2 tbsp butter, melted","300g green beans","Salt and pepper"],
+   method:["Heat the oven to 220°C. Toss the potatoes with 2 tbsp oil and salt and roast 25 minutes.","Mix the butter, herbs, the zest of 1 lemon and a squeeze of juice.","Push the potatoes to the side, add the fish and beans to the tray, drizzle with the rest of the oil and spoon the herb butter over the fish.","Bake 10–12 minutes until the fish flakes easily. Serve with lemon wedges."],
+   gf:"Naturally gluten free."},
+  {id:"p-salmon-bowls",type:"dinner",diet:"fish",title:"Salmon rice bowls with cucumber & avocado",source:HH,time:"30 min",serves:4,
+   ingredients:["4 salmon fillets","1 1/2 cups jasmine rice","3 tbsp tamari","1 tbsp honey","2 Lebanese cucumbers, sliced","2 avocados, sliced","2 cups coleslaw mix","1 lime","Sesame seeds (optional)"],
+   method:["Cook the rice.","Mix the tamari and honey. Brush half over the salmon.","Cook the salmon skin-side down in a hot pan for 4 minutes, turn and cook 2–3 minutes more, brushing with the rest of the glaze.","Fill bowls with rice, cucumber, avocado and slaw, top with salmon, a squeeze of lime and sesame seeds."],
+   gf:"Use tamari, or a soy sauce labelled gluten free."},
+  {id:"p-fish-tacos",type:"dinner",diet:"fish",title:"Crispy fish tacos with lime slaw",source:HH,time:"30 min",serves:4,
+   ingredients:["600g white fish fillets, cut into strips","1 egg, beaten","1 cup gluten-free breadcrumbs","2 tbsp oil","12 small corn tortillas","3 cups coleslaw mix","2 limes","1 avocado, sliced","1/2 cup Greek yoghurt"],
+   method:["Dip the fish in egg, then in the crumbs.","Fry in the oil over medium heat for 2–3 minutes each side until golden and cooked through.","Toss the slaw with the juice of 1 lime and a pinch of salt. Mix the yoghurt with a squeeze of lime.","Warm the tortillas and fill with fish, slaw, avocado and the lime yoghurt."],
+   gf:"Use gluten-free breadcrumbs and corn tortillas labelled GF."},
+  {id:"p-tuna-patties",type:"dinner",diet:"fish",title:"Tuna & sweet potato patties with salad",source:HH,time:"35 min",serves:4,left:true,
+   ingredients:["2 sweet potatoes, peeled and chopped","2 x 185g tins tuna in springwater, drained","1 egg","1/2 cup gluten-free breadcrumbs, plus extra for coating","Small bunch parsley, chopped","1 lemon","2 tbsp oil","Mixed salad leaves, to serve"],
+   method:["Boil the sweet potato until soft, drain well and mash. Let it cool a little.","Mix in the tuna, egg, breadcrumbs, parsley, lemon zest and salt. Shape into 8 patties and coat in extra crumbs.","Fry in the oil over medium heat for 3–4 minutes each side until golden.","Serve with salad and lemon wedges. Cold leftovers pack well for lunch."],
+   gf:"Use gluten-free breadcrumbs."}
+);
+
+/* Which recipes suit a vegetarian or pescatarian diet (the new ones above say so themselves) */
+const VEG_IDS = ["lentil-soup","cauli-nachos","stuffed-capsicum","sweet-potato-soup","beet-quiche","halloumi-kale","cauli-risotto","falafel-wraps","zucchini-muffins",
+  "bf-yoghurt-bowl","bf-eggs-toast","bf-chia","bf-omelette","bf-smoothie","bf-buckwheat","ln-frittata"];
+const FISH_IDS = ["fish-cakes","salmon-skewers","ln-tuna-bean"];
+const VEG_NOTES = {
+  "lentil-soup":"Check the red curry paste is vegetarian (some contain shrimp paste) and use vegetable stock.",
+  "sweet-potato-soup":"Use vegetable stock.", "cauli-risotto":"Use vegetable stock. Most parmesan is made with animal rennet; look for a vegetarian hard cheese if that matters to you.",
+  "halloumi-kale":"Check the halloumi is made with vegetarian rennet.", "fish-cakes":"Uses fish sauce and red curry paste."
+};
+BUILTIN.forEach(r => { if (!r.diet) r.diet = VEG_IDS.includes(r.id) ? "veg" : FISH_IDS.includes(r.id) ? "fish" : ""; });
 
 /* 4-week dinner rotation (Mon–Fri) for the weeks Dad is home */
 const ROTATION = [
@@ -1385,6 +1457,25 @@ const USES = {
   "rice-paper-rolls":{chBreast:.3,ricePaper:.3,riceNoodles:.3,lettuce:.5,herbs:.5,carrots:.1},
   "zucchini-muffins":{zucchini:2,cheese:.2,eggs:.25}
 };
+// Products for the vegetarian and pescatarian recipes
+Object.assign(PRODUCTS, {
+  prawns:["Raw peeled prawns","500g",15.00,"meat"], tofu:["Firm tofu","300g",3.50,"dairy"], cornTortillas:["Corn tortillas (GF)","12 pack",4.50,"gf"],
+  mushrooms:["Mushrooms","500g",6.00,"produce"], pumpkin:["Butternut pumpkin","half",3.50,"produce"], quinoa:["Quinoa","500g",5.00,"pantry",1],
+  tamari:["Tamari (GF soy sauce)","250ml",5.00,"pantry",1], curryPowder:["Mild curry powder (GF)","jar",3.50,"pantry",1]
+});
+Object.assign(USES, {
+  "v-chickpea-curry":{chickpeas:1,crushedTom:.5,coconutMilk:.5,spinach:.5,onions:.05,garlic:.15,lime:.5,jasmine:.1,curryPowder:.1},
+  "v-bean-tacos":{sweetPotato:1,blackBeans:1,taco:.5,cornTortillas:.5,avocado:.5,cheese:.1,cabbage:.25,lime:.5,yoghurt:.05},
+  "v-lentil-pie":{mushrooms:.35,lentilsTin:.7,crushedTom:.35,gfStock:.1,carrots:.07,celery:.2,onions:.04,sweetPotato:1,butter:.05,cheese:.05},
+  "v-fried-rice":{jasmine:.15,eggs:.17,peas:.1,carrots:.05,capsicum:.5,tamari:.1,garlic:.1},
+  "v-tofu-stirfry":{tofu:1,riceNoodles:.5,capsicum:.5,beans:.5,tamari:.1,garlic:.1,lime:.5},
+  "v-pumpkin-quinoa":{pumpkin:.5,quinoa:.2,spinach:.5,feta:.25,chickpeas:.5,lemon:.5},
+  "p-garlic-prawn-pasta":{prawns:.5,gfPasta:.4,zucchini:1,garlic:.2,tomatoes:.5,lemon:.5,parmesan:.1},
+  "p-baked-fish":{whiteFish:.75,potatoes:.2,lemon:1,herbs:.5,beans:.5,butter:.05},
+  "p-salmon-bowls":{salmon:1,jasmine:.15,cucumber:1,avocado:1,tamari:.1,cabbage:.25,lime:.5},
+  "p-fish-tacos":{whiteFish:.75,cornTortillas:.5,cabbage:.35,lime:1,avocado:.5,yoghurt:.05,gfCrumbs:.15,eggs:.04},
+  "p-tuna-patties":{tuna:.7,sweetPotato:1,eggs:.04,gfCrumbs:.15,salad:.5,lemon:.5,herbs:.25}
+});
 /* Breakfast, lunch & snack staples per week */
 const STAPLES_HOME = {bananas:1,berries:2,apples:1,avocado:2,cucumber:2,carrots:.5,spinach:1,lemon:2,yoghurt:1,milk:2,eggs:1,gfBread:1,gfWraps:1,riceCakes:1,gfMuesli:.5,hummus:1,tuna:1,peanutButter:.25};
 const STAPLES_AWAY = {bananas:1,berries:1,apples:1,avocado:1,cucumber:1,spinach:1,yoghurt:1,milk:1,eggs:1,gfBread:1,gfWraps:1,riceCakes:1,hummus:1,tuna:1,gfMuesli:.5};
@@ -1409,7 +1500,8 @@ const REGULAR = {
   gfPasta:["Spaghetti","500g",1.50,"pantry"], gfBread:["Wholemeal bread","loaf",3.80,"bakery"], gfWraps:["Wraps","8 pack",3.50,"bakery"],
   gfCrumbs:["Breadcrumbs","500g",2.50,"pantry"], gfMuesli:["Muesli","750g",5.00,"pantry"], gfStock:["Stock","1L",2.50,"pantry"],
   riceNoodles:["Rice noodles","375g",3.00,"pantry"], ricePaper:["Rice paper sheets","pack",3.00,"pantry"], riceCakes:["Corn thins or rice cakes","pack",3.00,"pantry"],
-  fishSauce:["Fish sauce","bottle",3.50,"pantry",1], jerk:["Jerk seasoning","jar",3.00,"pantry",1], taco:["Taco seasoning","sachet",1.50,"pantry",1], enchilada:["Enchilada sauce","jar",3.50,"pantry"]
+  fishSauce:["Fish sauce","bottle",3.50,"pantry",1], jerk:["Jerk seasoning","jar",3.00,"pantry",1], taco:["Taco seasoning","sachet",1.50,"pantry",1], enchilada:["Enchilada sauce","jar",3.50,"pantry"],
+  cornTortillas:["Corn tortillas","12 pack",4.50,"bakery"], tamari:["Soy sauce","250ml",3.00,"pantry",1], curryPowder:["Mild curry powder","jar",3.00,"pantry",1]
 };
 // Nut-free swaps, used when Nut free is on
 const NUT_FREE_SWAP = {peanutButter:["Sunflower seed spread (nut-free)","250g",6.00,"pantry",1]};
@@ -2203,7 +2295,7 @@ function openRecipe(id){
 
 function setView(v){
   document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-selected", b.dataset.view===v));
-  ["week","calendar","prep","chores","pantry","family","roster","recipes","ideas","costs","specials","household","add","help"].forEach(x=>document.getElementById("view-"+x).hidden = x!==v);
+  ["week","calendar","prep","veg","chores","pantry","family","roster","recipes","ideas","costs","specials","household","add","help"].forEach(x=>document.getElementById("view-"+x).hidden = x!==v);
 }
 
 function renderAll(){ renderWeek(); renderRecipes(); }
@@ -2308,7 +2400,7 @@ document.getElementById("addForm").addEventListener("submit", async e => {
   const msg = document.getElementById("addMsg");
   if (!db){ msg.textContent = "This browser isn't letting the page save. Open the link in Safari or Chrome, not a private window."; return; }
   const v = id => document.getElementById(id).value.trim();
-  const data = {title:v("f-title"), type:v("f-type"), time:v("f-time"), ingredients:v("f-ing"), method:v("f-method"), url:v("f-url"), cost:v("f-cost"), gf:v("f-gf"), left:document.getElementById("f-left").checked, created:Date.now()};
+  const data = {title:v("f-title"), type:v("f-type"), time:v("f-time"), ingredients:v("f-ing"), method:v("f-method"), url:v("f-url"), cost:v("f-cost"), gf:v("f-gf"), diet:v("f-diet"), left:document.getElementById("f-left").checked, created:Date.now()};
   if (!data.title){ msg.textContent="Give it a name first."; return; }
   const btn = document.getElementById("addBtn"); btn.disabled = true; msg.textContent="Adding…";
   try{ await db.collection("recipes").add(data); e.target.reset(); msg.textContent=`Added "${data.title}".`; }
@@ -2485,6 +2577,7 @@ if (navigator.storage && navigator.storage.persist){ navigator.storage.persist()
 <script src="reminders.js"></script>
 <script src="stepshop.js"></script>
 <script src="prep.js"></script>
+<script src="veg.js"></script>
 
 </body>
 </html>
