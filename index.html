@@ -13,6 +13,47 @@
 <link rel="icon" href="icons/favicon-32.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<script>
+/* Colour schemes: applied before the page draws, so there's no flash of the old colours.
+   Saved on this phone only (each person can choose their own). The picker is in theme.js. */
+const HH_SCHEMES = {
+  garden:  {name:"Garden green", light:{bg:"#f6f8f4",surface:"#ffffff",sunk:"#eaefe6",line:"#d5ddd0",accent:"#2f7a45",soft:"#e0efe3"}, dark:{bg:"#111813",surface:"#18221b",sunk:"#1f2b22",line:"#2d3b30",accent:"#6cc285",soft:"#1f3a28"}},
+  ocean:   {name:"Ocean blue",   light:{bg:"#f4f7fa",surface:"#ffffff",sunk:"#e5edf3",line:"#d0dbe4",accent:"#1d5f8a",soft:"#dceaf4"}, dark:{bg:"#0f151b",surface:"#162029",sunk:"#1c2833",line:"#2b3a47",accent:"#7cc0ee",soft:"#17324a"}},
+  sunset:  {name:"Sunset orange",light:{bg:"#fbf6f2",surface:"#ffffff",sunk:"#f1e7df",line:"#e3d5ca",accent:"#b4541f",soft:"#f8e6da"}, dark:{bg:"#17120f",surface:"#211a15",sunk:"#2a211b",line:"#3d3128",accent:"#f0a06a",soft:"#3d2616"}},
+  berry:   {name:"Berry pink",   light:{bg:"#fbf5f8",surface:"#ffffff",sunk:"#f1e6ec",line:"#e4d3dc",accent:"#a3325f",soft:"#f5e1ea"}, dark:{bg:"#170f13",surface:"#21161b",sunk:"#2a1c23",line:"#3d2a33",accent:"#ef8db4",soft:"#3d1a2a"}},
+  lavender:{name:"Lavender",     light:{bg:"#f8f6fb",surface:"#ffffff",sunk:"#ece8f3",line:"#dcd5e8",accent:"#6b4fa3",soft:"#ebe5f5"}, dark:{bg:"#121017",surface:"#1a1722",sunk:"#221e2c",line:"#332d40",accent:"#b9a2ee",soft:"#2b2140"}},
+  teal:    {name:"Teal",         light:{bg:"#f3f8f7",surface:"#ffffff",sunk:"#e2eeec",line:"#cddfdc",accent:"#16756f",soft:"#d9eeeb"}, dark:{bg:"#0e1615",surface:"#15201f",sunk:"#1b2a28",line:"#2a3c3a",accent:"#6fd0c6",soft:"#163633"}},
+  slate:   {name:"Slate grey",   light:{bg:"#f6f7f9",surface:"#ffffff",sunk:"#eceef2",line:"#d8dce3",accent:"#3d4a5c",soft:"#e4e8ee"}, dark:{bg:"#111317",surface:"#181b21",sunk:"#1f232a",line:"#2e333c",accent:"#a9b7cc",soft:"#232a35"}}
+};
+function hhThemePrefs(){ try{ return JSON.parse(localStorage.getItem("hh-theme") || "{}") || {}; }catch{ return {}; } }
+// Build a full scheme from one colour: a darker shade for light mode and a lighter one for dark mode
+function hhCustomScheme(hex){
+  const n = parseInt(String(hex).replace("#", ""), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  const mix = (a, w) => `color-mix(in srgb, ${hex} ${a}%, ${w})`;
+  const lightAccent = lum > 0.45 ? `color-mix(in srgb, ${hex} ${Math.round(100 - (lum - 0.45) * 110)}%, black)` : hex;
+  const darkAccent = lum < 0.5 ? mix(55, "white") : hex;
+  return {name: "Your colour",
+    light: {bg: mix(4, "#f7f7f5"), surface: "#ffffff", sunk: mix(9, "#f0f0ec"), line: mix(16, "#dadad3"), accent: lightAccent, soft: mix(14, "white")},
+    dark: {bg: mix(6, "#111111"), surface: mix(8, "#191919"), sunk: mix(11, "#202020"), line: mix(18, "#2e2e2e"), accent: darkAccent, soft: mix(26, "#161616")}};
+}
+function hhApplyTheme(){
+  const t = hhThemePrefs();
+  const sc = t.scheme === "custom" && /^#[0-9a-f]{6}$/i.test(t.custom || "") ? hhCustomScheme(t.custom) : HH_SCHEMES[t.scheme] || HH_SCHEMES.garden;
+  const vars = (v, ink) => `--bg:${v.bg};--surface:${v.surface};--sunk:${v.sunk};--line:${v.line};--accent:${v.accent};--accent-soft:${v.soft};--accent-ink:${ink}`;
+  // Doubled :root wins over the page's own colours, whatever the order
+  const css = `:root:root{${vars(sc.light, "#ffffff")}}
+@media (prefers-color-scheme:dark){:root:root:not([data-theme="light"]){${vars(sc.dark, "#0e1210")}}}
+:root:root[data-theme="dark"]{${vars(sc.dark, "#0e1210")}}`;
+  let el = document.getElementById("hhThemeVars");
+  if (!el){ el = document.createElement("style"); el.id = "hhThemeVars"; document.head.appendChild(el); }
+  el.textContent = css;
+  if (t.mode === "light" || t.mode === "dark") document.documentElement.dataset.theme = t.mode; else delete document.documentElement.dataset.theme;
+  const meta = document.querySelector('meta[name="theme-color"]'); if (meta && /^#/.test(sc.light.accent)) meta.content = sc.light.accent;
+}
+hhApplyTheme();
+</script>
 </head>
 <body>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -484,12 +525,22 @@ body.kidmode .prepedit{display:none!important}
 .vegcard .vegnote{margin:0;font-size:12.5px}
 .vegcard .foot{flex-wrap:wrap;gap:8px 14px}
 body.kidmode .vegplan{display:none!important}
+/* Colours button and picker */
+.titlerow{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.colourbtn{flex:none;margin-top:6px}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:8px 0}
+.swatch{display:flex;gap:8px;align-items:center;background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;font:600 13.5px var(--body);color:var(--ink);text-align:left}
+.swatch[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.swatch .sw{display:inline-flex;flex:none;width:28px;height:28px;border-radius:50%;overflow:hidden;border:1px solid rgba(0,0,0,.15)}
+.swatch .sw i{flex:1}
+.owncolour{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.owncolour input[type=color]{width:46px;height:36px;padding:2px;border-radius:8px;cursor:pointer}
 @media (prefers-reduced-motion:no-preference){.card,.day{transition:border-color .15s}.card:hover{border-color:var(--accent)}}
 </style>
 
 <div class="wrap">
   <header>
-    <h1>Household Helper</h1>
+    <div class="titlerow"><h1>Household Helper</h1><button class="btn ghost sm colourbtn" id="colourBtn" aria-label="Choose colours">🎨 Colours</button></div>
     <p id="tagline">Fresh, whole-food dinners Monday to Friday, leftovers on the weekend. Everything here is gluten free or has a gluten-free swap noted.</p>
     <div class="season"><b>In season in WA, Nov</b><span class="chip">asparagus</span><span class="chip">broad beans</span><span class="chip">zucchini</span><span class="chip">strawberries</span><span class="chip">early mangoes</span><span class="chip">stone fruit</span></div>
   </header>
@@ -822,6 +873,7 @@ body.kidmode .vegplan{display:none!important}
           <li><strong>Daily reminders on your phone:</strong> <button class="linkbtn" data-helpgo="howto">open the reminders guide</button> (in the family guide)</li>
           <li><strong>Forgot your password:</strong> <button class="linkbtn" data-helpgo="howto">open the password steps</button> (in the family guide)</li>
           <li><strong>What's stored and who can see it:</strong> <button class="linkbtn" data-helpgo="privacy">open the privacy notice</button></li>
+          <li><strong>Changing the colours:</strong> tap <strong>🎨 Colours</strong> at the top of the app. Pick a colour scheme or your own colour, and Auto, Light or Dark. It's saved on each phone, so everyone can choose their own.</li>
           <li><strong>Installing the app on your phone:</strong> <button class="linkbtn" id="showInstallHelp">show the Home Screen steps</button></li>
         </ul>
       </div>
@@ -2578,6 +2630,7 @@ if (navigator.storage && navigator.storage.persist){ navigator.storage.persist()
 <script src="stepshop.js"></script>
 <script src="prep.js"></script>
 <script src="veg.js"></script>
+<script src="theme.js"></script>
 
 </body>
 </html>
