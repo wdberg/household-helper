@@ -16,6 +16,8 @@ const LB_IDEAS = {
   extra: ["Water bottle", "Small milk", "Fruit purée pouch", "GF nut-free muesli bar", "Cold water and an ice brick"]
 };
 // Nut checks (hasNuts) and the family's diet (diet.gf, diet.nutFree) come from the main app
+// Ideas that fit Our diet (nut free, vegetarian, pescatarian)
+const lbIdeas = slot => LB_IDEAS[slot].filter(dietTextOk);
 let lbSettings = {kids: [], nutFree: true}, lbWeeks = {}, lbWeekOff = null, lbKid = "";
 
 function lbMonday(){
@@ -55,7 +57,7 @@ function renderLunch(){
         ${LB_SLOTS.map(([s, label]) => {
           const v = day[s] || ""; const r = recipeByTitle(v); const nut = diet.nutFree && hasNuts(v);
           return `<label class="lbslot"><span class="mlab">${label}</span>
-            <input value="${esc(v)}" list="lb-${s}" maxlength="80" data-lbday="${d}" data-lbslot="${s}" placeholder="${esc(gfText(LB_IDEAS[s][(i * 3 + LB_SLOTS.findIndex(x => x[0] === s)) % LB_IDEAS[s].length]))}" aria-label="${DAYS[i][1]} ${label.toLowerCase()} for ${esc(kid.name)}" autocomplete="off">
+            <input value="${esc(v)}" list="lb-${s}" maxlength="80" data-lbday="${d}" data-lbslot="${s}" placeholder="${esc(gfText((lbIdeas(s)[(i * 3 + LB_SLOTS.findIndex(x => x[0] === s)) % Math.max(1, lbIdeas(s).length)]) || ""))}" aria-label="${DAYS[i][1]} ${label.toLowerCase()} for ${esc(kid.name)}" autocomplete="off">
             ${nut ? '<span class="chip nutflag">Contains nuts? Not for a nut-free school</span>' : ""}${r ? `<button type="button" class="linkbtn" data-open="${esc(r.id)}">Recipe</button>` : ""}</label>`;
         }).join("")}</article>`;
     }).join("")}</div>`;
@@ -63,7 +65,7 @@ function renderLunch(){
   LB_SLOTS.forEach(([s]) => {
     const dl = document.getElementById("lb-" + s);
     const extra = s === "main" || s === "snack" ? all().filter(r => r.type === (s === "main" ? "lunch" : "snack") && nutOk(r)).map(r => r.title) : [];
-    dl.innerHTML = [...new Set([...LB_IDEAS[s], ...extra].map(gfText))].filter(x => !(diet.nutFree && hasNuts(x))).map(x => `<option value="${esc(x)}">`).join("");
+    dl.innerHTML = [...new Set([...lbIdeas(s), ...extra].map(gfText))].filter(dietTextOk).map(x => `<option value="${esc(x)}">`).join("");
   });
 }
 
@@ -90,7 +92,7 @@ function fillGaps(mon, kid){
     days[d] = days[d] || {};
     LB_SLOTS.forEach(([s], si) => {
       if (days[d][s]) return;
-      const list = LB_IDEAS[s].filter(x => !(diet.nutFree && hasNuts(x)) && x !== "Leftover dinner").map(gfText);
+      const list = lbIdeas(s).filter(x => x !== "Leftover dinner").map(gfText);
       const n = list.length; const pick = list[(((i + kidIdx * 2 + wk * 3 + si) % n) + n) % n];
       days[d][s] = s === "extra" && i % 2 ? "Water bottle" : pick; // an extra treat every second day
     });
