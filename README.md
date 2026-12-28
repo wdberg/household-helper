@@ -9,6 +9,8 @@ Open https://wdberg.github.io/household-helper/ on your phone:
 
 ## What's in it
 
+- **Colours:** tap 🎨 Colours at the top to choose a colour scheme (Garden green, Ocean blue, Sunset orange, Berry pink, Lavender, Teal, Slate grey) or your own colour, and Auto, Light or Dark. Saved on each phone.
+
 - **Our diet:** two family-wide tick boxes, **Gluten free** and **Nut free**, under the sign-in bar. Gluten free off hides GF labels and buys regular bread, pasta and wraps; Nut free on leaves out recipes and ideas with nuts (dinners with nuts are swapped for nut-free ones) and swaps peanut butter for a seed spread. They apply to breakfast, lunch, dinner, lunchboxes, recipes, shopping lists and reminders.
 
 - **This week:** dinners, breakfasts and lunches for each day, with full recipes, and who's cooking.
