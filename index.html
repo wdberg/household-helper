@@ -559,6 +559,8 @@ body.kidmode .vegplan{display:none!important}
     <span class="mlab">Our diet</span>
     <label><input type="checkbox" id="dietGF"> Gluten free</label>
     <label><input type="checkbox" id="dietNut"> Nut free</label>
+    <label><input type="checkbox" id="dietVeg"> Vegetarian</label>
+    <label><input type="checkbox" id="dietFish"> Pescatarian</label>
     <span class="tip" id="dietNote"></span>
   </div>
   <div class="usealert joinalert" id="joinAlert" role="status" hidden></div>
@@ -567,7 +569,6 @@ body.kidmode .vegplan{display:none!important}
     <button role="tab" id="tab-week" aria-selected="true" data-view="week">This week</button>
     <button role="tab" id="tab-calendar" aria-selected="false" data-view="calendar">Calendar</button>
     <button role="tab" id="tab-prep" aria-selected="false" data-view="prep">Meal prep</button>
-    <button role="tab" id="tab-veg" aria-selected="false" data-view="veg">Vegetarian</button>
     <button role="tab" id="tab-chores" aria-selected="false" data-view="chores">Chores</button>
     <button role="tab" id="tab-pantry" aria-selected="false" data-view="pantry">Pantry</button>
     <button role="tab" id="tab-family" aria-selected="false" data-view="family">Family &amp; sign in</button>
@@ -637,12 +638,6 @@ body.kidmode .vegplan{display:none!important}
         <button class="btn ghost" id="prepNext" aria-label="Next week">→</button>
       </div>
       <div class="panel" id="prepBody"></div>
-    </section>
-
-    <section id="view-veg" hidden>
-      <div class="panel-head"><h2>Vegetarian &amp; pescatarian</h2><div class="filters seg" aria-label="Show"><button data-vegmode="veg" aria-pressed="true">Vegetarian</button><button data-vegmode="fish" aria-pressed="false">Pescatarian</button></div></div>
-      <p class="sub"><span id="vegIntro"></span> Every meal is gluten free or has a gluten-free swap noted. Tap <strong>Put on This week</strong> to plan one for a day, or <strong>+ Shopping list</strong> to add its ingredients.</p>
-      <div id="vegBody"></div>
     </section>
 
     <section id="view-chores" hidden>
@@ -873,6 +868,7 @@ body.kidmode .vegplan{display:none!important}
           <li><strong>Daily reminders on your phone:</strong> <button class="linkbtn" data-helpgo="howto">open the reminders guide</button> (in the family guide)</li>
           <li><strong>Forgot your password:</strong> <button class="linkbtn" data-helpgo="howto">open the password steps</button> (in the family guide)</li>
           <li><strong>What's stored and who can see it:</strong> <button class="linkbtn" data-helpgo="privacy">open the privacy notice</button></li>
+          <li><strong>Vegetarian or pescatarian:</strong> tick <strong>Vegetarian</strong> or <strong>Pescatarian</strong> in <strong>Our diet</strong> near the top. The weekly plan swaps meat dinners for ones that fit, and recipes, ideas, lunchboxes, meal prep and shopping all follow. Use <strong>Put on This week</strong> on any recipe card to plan it for a day.</li>
           <li><strong>Changing the colours:</strong> tap <strong>🎨 Colours</strong> at the top of the app. Pick a colour scheme or your own colour, and Auto, Light or Dark. It's saved on each phone, so everyone can choose their own.</li>
           <li><strong>Installing the app on your phone:</strong> <button class="linkbtn" id="showInstallHelp">show the Home Screen steps</button></li>
         </ul>
@@ -1244,12 +1240,12 @@ BUILTIN.push(
 
 /* Which recipes suit a vegetarian or pescatarian diet (the new ones above say so themselves) */
 const VEG_IDS = ["lentil-soup","cauli-nachos","stuffed-capsicum","sweet-potato-soup","beet-quiche","halloumi-kale","cauli-risotto","falafel-wraps","zucchini-muffins",
-  "bf-yoghurt-bowl","bf-eggs-toast","bf-chia","bf-omelette","bf-smoothie","bf-buckwheat","ln-frittata"];
+  "bf-yoghurt-bowl","bf-eggs-toast","bf-chia","bf-omelette","bf-smoothie","bf-buckwheat","ln-frittata","ln-wrap"];
 const FISH_IDS = ["fish-cakes","salmon-skewers","ln-tuna-bean"];
 const VEG_NOTES = {
   "lentil-soup":"Check the red curry paste is vegetarian (some contain shrimp paste) and use vegetable stock.",
   "sweet-potato-soup":"Use vegetable stock.", "cauli-risotto":"Use vegetable stock. Most parmesan is made with animal rennet; look for a vegetarian hard cheese if that matters to you.",
-  "halloumi-kale":"Check the halloumi is made with vegetarian rennet.", "fish-cakes":"Uses fish sauce and red curry paste."
+  "halloumi-kale":"Check the halloumi is made with vegetarian rennet.", "ln-wrap":"Use the boiled eggs, not the chicken.", "fish-cakes":"Uses fish sauce and red curry paste."
 };
 BUILTIN.forEach(r => { if (!r.diet) r.diet = VEG_IDS.includes(r.id) ? "veg" : FISH_IDS.includes(r.id) ? "fish" : ""; });
 
@@ -1542,7 +1538,7 @@ const price = id => (priceOverrides[priceKey(id)] ?? PRODUCTS[id][2]);
 /* ---------- Our diet: gluten free and nut free ----------
    Two family-wide tick boxes. They change which recipes and ideas are shown, the names shown,
    and which products go on the shopping lists. Saved in settings/diet. */
-let diet = {gf: true, nutFree: false};
+let diet = {gf: true, nutFree: false, meat: ""}; // meat: "" (eats meat), "veg" (vegetarian) or "fish" (pescatarian)
 const NUT_WORDS = /\b(nuts?|peanuts?|almonds?|cashews?|hazelnuts?|walnuts?|pecans?|pistachios?|macadamias?|brazil nuts?|nutella|satay|praline|marzipan|almond meal|peanut butter)\b/i;
 // "Nut-free muesli bar" is fine; "Mixed nuts & seeds (not for a nut-free school)" still has nuts
 const hasNuts = t => NUT_WORDS.test(String(t || "").replace(/\bnut[- ]free\b/gi, ""));
@@ -1584,24 +1580,35 @@ function recipeText(r){
   return [r.title, ...(r.key || []), ...ing, ...Object.keys(USES[r.id] || {}).map(id => BASE_PRODUCTS[id] ? BASE_PRODUCTS[id][0] : "")].join(" ");
 }
 const recipeHasNuts = r => !!r && hasNuts(recipeText(r));
-const nutOk = r => !diet.nutFree || !recipeHasNuts(r);
-const ideaOk = it => !diet.nutFree || !(hasNuts(it[0] + " " + (it[1] || "")) || (it[2] && recipeHasNuts(byId(it[2]))));
-// With Nut free on, a planned dinner that has nuts is replaced by a nut-free one not already in that week
+// Vegetarian / pescatarian: recipes say which they suit (r.diet "veg" or "fish"); simple ideas are checked by their words
+const MEAT_WORDS = /\b(chicken|chook|beef|pork|lamb|ham|bacon|mince|sausages?|salami|prosciutto|turkey|drumsticks?|meatballs?|schnitzel)\b/i;
+const FISH_WORDS = /\b(fish|tuna|salmon|prawns?|seafood|sushi|anchov(y|ies)|sardines?)\b/i;
+const meatOk = r => !diet.meat || !!r && (r.diet === "veg" || (diet.meat === "fish" && r.diet === "fish"));
+const meatTextOk = t => !diet.meat || !(MEAT_WORDS.test(t || "") || (diet.meat === "veg" && FISH_WORDS.test(t || "")));
+// Fits Our diet: no nuts if Nut free is on, and no meat (or fish) if Vegetarian (or Pescatarian) is on
+const nutOk = r => (!diet.nutFree || !recipeHasNuts(r)) && meatOk(r);
+const dietTextOk = t => !(diet.nutFree && hasNuts(t)) && meatTextOk(t);
+const ideaOk = it => it[2] && byId(it[2]) ? nutOk(byId(it[2])) && !(diet.nutFree && hasNuts(it[0] + " " + (it[1] || ""))) : dietTextOk(it[0] + " " + (it[1] || ""));
+// A planned dinner that doesn't fit Our diet is replaced by one that does, not already in that week
 function nutSafeDinner(id, rot, i){
-  if (!diet.nutFree || !recipeHasNuts(byId(id))) return id;
+  if (nutOk(byId(id))) return id;
   const used = new Set(Object.values(ROTATION[rot]));
-  const cands = BUILTIN.filter(x => x.type === "dinner" && !used.has(x.id) && !recipeHasNuts(x));
+  const cands = BUILTIN.filter(x => x.type === "dinner" && !used.has(x.id) && nutOk(x));
   return cands.length ? cands[(rot * 5 + i) % cands.length].id : id;
 }
 function renderDietBar(){
   const g = document.getElementById("dietGF"), n = document.getElementById("dietNut"); if (!g) return;
-  g.checked = !!diet.gf; n.checked = !!diet.nutFree;
+  const v = document.getElementById("dietVeg"), f = document.getElementById("dietFish");
+  g.checked = !!diet.gf; n.checked = !!diet.nutFree; v.checked = diet.meat === "veg"; f.checked = diet.meat === "fish";
   const kid = document.body.classList.contains("kidmode");
-  g.disabled = n.disabled = kid;
+  g.disabled = n.disabled = v.disabled = f.disabled = kid;
+  const bits = [diet.gf && "gluten-free", diet.nutFree && "nut-free", diet.meat === "veg" && "vegetarian", diet.meat === "fish" && "pescatarian"].filter(Boolean);
+  const list = bits.length > 1 ? bits.slice(0, -1).join(", ") + " and " + bits.at(-1) : bits[0];
   document.getElementById("dietNote").textContent = kid ? "Ask an adult to change these." :
-    diet.gf && diet.nutFree ? "Gluten-free and nut-free recipes and shopping." : diet.gf ? "Gluten-free recipes and shopping." : diet.nutFree ? "Nut-free recipes and shopping." : "All recipes, regular shopping.";
+    list ? `${list[0].toUpperCase() + list.slice(1)} recipes and shopping.` : "All recipes, regular shopping.";
   document.getElementById("tagline").textContent = "Fresh, whole-food dinners Monday to Friday, leftovers on the weekend." +
-    (diet.gf ? " Everything here is gluten free or has a gluten-free swap noted." : "") + (diet.nutFree ? " Recipes with nuts are left out." : "");
+    (diet.gf ? " Everything here is gluten free or has a gluten-free swap noted." : "") + (diet.nutFree ? " Recipes with nuts are left out." : "") +
+    (diet.meat === "veg" ? " All meals are vegetarian." : diet.meat === "fish" ? " Meals are vegetarian or include fish and seafood, with no meat." : "");
   const sub = document.getElementById("ideasSub");
   if (sub) sub.innerHTML = "Breakfasts, lunches and snacks. Tap <strong>Recipe &amp; ingredients</strong> for the full method and shopping list." + (diet.gf ? " GF means safe as written; check labels on packaged items." : "");
   const sw = document.getElementById("gfSwaps"); if (sw) sw.hidden = !diet.gf;
@@ -1619,6 +1626,9 @@ async function setDiet(changes){
 document.addEventListener("change", e => {
   if (e.target.id === "dietGF") setDiet({gf: e.target.checked});
   if (e.target.id === "dietNut") setDiet({nutFree: e.target.checked});
+  // Vegetarian and Pescatarian are one choice: ticking one unticks the other
+  if (e.target.id === "dietVeg") setDiet({meat: e.target.checked ? "veg" : ""});
+  if (e.target.id === "dietFish") setDiet({meat: e.target.checked ? "fish" : ""});
 });
 applyDiet();
 const money = n => "$" + n.toFixed(2);
@@ -1656,6 +1666,7 @@ function weekBasket(w, withNeeds){
   const staples = homeDays >= 4 ? STAPLES_HOME : STAPLES_AWAY;
   let stapleCost = 0;
   Object.entries(staples).forEach(([p,q]) => {
+    if (p === "tuna" && diet.meat === "veg") return; // no tuna for vegetarians
     stapleCost += q*price(p);
     need[p] = need[p] || {q:0, for:new Set()}; need[p].q += q; need[p].for.add("breakfast, lunch & snacks");
   });
@@ -2294,13 +2305,14 @@ function card(r){
     <div class="meta">
       <span class="chip">${esc(r.type)}</span>
       ${r.time?`<span>${esc(r.time)}</span>`:""}
-      ${diet.gf?'<span class="chip gf">GF</span>':""}${diet.nutFree?'<span class="chip okchip">nut free</span>':""}
+      ${diet.gf?'<span class="chip gf">GF</span>':""}${diet.nutFree?'<span class="chip okchip">nut free</span>':""}${r.diet==="veg"?'<span class="chip okchip">vegetarian</span>':r.diet==="fish"?'<span class="chip frz">pescatarian</span>':""}
       ${perServe(r)!=null?`<span class="cost">${money(perServe(r))}/serve</span>`:""}
       ${r.ours?'<span class="chip ours">Ours</span>':`<span>${esc(r.source)}</span>`}
     </div>
     <div class="foot">
       <button class="linkbtn" data-open="${esc(r.id)}">Details</button>
       ${typeof addMealBtn === "function" ? addMealBtn(r.title, r.id, null, "linkbtn") : ""}
+      ${r.type !== "snack" ? `<button class="linkbtn vegplan" data-vegplan="${esc(r.id)}">Put on This week</button>` : ""}
       ${r.url?`<a class="linkbtn" href="${esc(r.url)}" target="_blank" rel="noopener">Open recipe ↗</a>`:""}
     </div>
   </article>`;
@@ -2311,7 +2323,8 @@ function renderRecipes(){
   document.getElementById("filters").innerHTML = types.map(t=>`<button aria-pressed="${t===filter}" data-filter="${t}">${t==="all"?"All":t==="ours"?"Our recipes":t[0].toUpperCase()+t.slice(1)}</button>`).join("");
   const shown = all().filter(r => filter==="all" || (filter==="ours" ? r.ours : r.type===filter));
   const list = shown.filter(nutOk); const hidden = shown.length - list.length;
-  document.getElementById("recipeGrid").innerHTML = (hidden ? `<p class="tip gridnote">Nut free is on, so ${hidden} recipe${hidden>1?"s":""} with nuts ${hidden>1?"are":"is"} hidden.</p>` : "") +
+  const why = [diet.nutFree && "Nut free", diet.meat === "veg" && "Vegetarian", diet.meat === "fish" && "Pescatarian"].filter(Boolean).join(" and ");
+  document.getElementById("recipeGrid").innerHTML = (hidden ? `<p class="tip gridnote">${why} ${why.includes(" and ") ? "are" : "is"} ticked in Our diet, so ${hidden} recipe${hidden>1?"s":""} that don't fit ${hidden>1?"are":"is"} hidden.</p>` : "") +
     (list.length ? list.map(card).join("") : `<p class="empty">Nothing here yet. Add one from the "Add our recipe" tab.</p>`);
   document.getElementById("oursGrid").innerHTML = ours.length ? ours.map(card).join("") : `<p class="empty">${db?"No family recipes yet. Add your first one above.":"Our recipes appear here once the page can save. Open the link in Safari or Chrome, not a private window."}</p>`;
 }
@@ -2333,6 +2346,7 @@ function openRecipe(id){
     <div class="meta"><span class="chip">${esc(r.type)}</span>${r.time?`<span>${esc(r.time)}</span>`:""}${r.ours?'<span class="chip ours">Ours</span>':`<span>from ${esc(r.source)}</span>`}${r.left?'<span class="chip">leftover-friendly</span>':""}</div>
     ${diet.nutFree && recipeHasNuts(r) ? `<div class="gfnote nutnote"><strong>Contains nuts.</strong> Nut free is on, so this recipe is left out of plans and ideas.</div>` : ""}
     ${r.gf && diet.gf?`<div class="gfnote"><strong>Gluten free:</strong> ${esc(r.gf)}</div>`:""}
+    ${diet.meat && VEG_NOTES[r.id] ? `<div class="gfnote"><strong>${diet.meat === "veg" ? "Vegetarian" : "Pescatarian"}:</strong> ${esc(VEG_NOTES[r.id])}</div>` : ""}
     ${ing.length?`<div><div class="mlab">${full?"Ingredients":"Key ingredients"}${r.serves?` · serves ${r.serves}`:""}</div><ul>${ing.map(x=>`<li>${esc(gfText(x))}</li>`).join("")}</ul></div>`:""}
     ${steps.length?`<div><div class="mlab">Method</div><ol>${steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>`:""}
     ${!full?'<p class="tip">Full ingredients and method are on the original site.</p>':""}
@@ -2347,7 +2361,7 @@ function openRecipe(id){
 
 function setView(v){
   document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-selected", b.dataset.view===v));
-  ["week","calendar","prep","veg","chores","pantry","family","roster","recipes","ideas","costs","specials","household","add","help"].forEach(x=>document.getElementById("view-"+x).hidden = x!==v);
+  ["week","calendar","prep","chores","pantry","family","roster","recipes","ideas","costs","specials","household","add","help"].forEach(x=>document.getElementById("view-"+x).hidden = x!==v);
 }
 
 function renderAll(){ renderWeek(); renderRecipes(); }
@@ -2488,7 +2502,7 @@ renderAll(); renderIdeas(); renderOptions(); renderPriceEditor(); renderRoster()
     renderWeek(); if (typeof renderCalendar === "function") renderCalendar();
   }, () => {});
   db.doc("settings/diet").onSnapshot(async snap => {
-    if (snap.exists) diet = {gf: true, nutFree: false, ...snap.data()};
+    if (snap.exists) diet = {gf: true, nutFree: false, meat: "", ...snap.data()};
     else {
       // Families who ticked "Nut-free school" for lunchboxes before these boxes existed keep nut-free on
       const ls = await db.doc("lunch/settings").get().catch(() => null);
@@ -2629,7 +2643,7 @@ if (navigator.storage && navigator.storage.persist){ navigator.storage.persist()
 <script src="reminders.js"></script>
 <script src="stepshop.js"></script>
 <script src="prep.js"></script>
-<script src="veg.js"></script>
+<script src="planday.js"></script>
 <script src="theme.js"></script>
 
 </body>

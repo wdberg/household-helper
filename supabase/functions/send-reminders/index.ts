@@ -47,7 +47,7 @@ const NUT_WORDS = /\b(nuts?|peanuts?|almonds?|cashews?|hazelnuts?|walnuts?|pecan
 const hasNuts = (t: string) => NUT_WORDS.test(String(t || "").replace(/\bnut[- ]free\b/gi, ""));
 function dietOf(docs: Docs) {
   const d = docs["settings/diet"];
-  return d ? { gf: d.gf !== false, nutFree: !!d.nutFree } : { gf: true, nutFree: !!(docs["lunch/settings"] || {}).nutFree };
+  return d ? { gf: d.gf !== false, nutFree: !!d.nutFree, meat: String(d.meat || "") } : { gf: true, nutFree: !!(docs["lunch/settings"] || {}).nutFree, meat: "" };
 }
 // Names without "GF" when Gluten free is off, as in the app
 function gfText(s: string, gf: boolean) {
@@ -59,11 +59,18 @@ function recipeHasNuts(id: string, docs: Docs) {
   if ((PLAN.nuts as string[]).includes(id)) return true;
   const r = docs[`recipes/${id}`]; return !!r && hasNuts(`${r.title || ""} ${r.ingredients || ""}`);
 }
-// With Nut free on, a dinner with nuts is replaced by a nut-free one not already in that week (same rule as the app)
-function nutSafeDinner(id: string, rot: number, i: number, docs: Docs, nutFree: boolean) {
-  if (!nutFree || !recipeHasNuts(id, docs)) return id;
+// Does a recipe fit Our diet? No nuts if Nut free is on; vegetarian (or fish) only if Vegetarian (or Pescatarian) is on
+function fitsDiet(id: string, docs: Docs, diet: { nutFree: boolean; meat: string }) {
+  if (diet.nutFree && recipeHasNuts(id, docs)) return false;
+  if (!diet.meat) return true;
+  const rd = (PLAN.diets as Record<string, string>)[id] ?? (docs[`recipes/${id}`] || {}).diet ?? "";
+  return rd === "veg" || (diet.meat === "fish" && rd === "fish");
+}
+// A dinner that doesn't fit is replaced by one that does, not already in that week (same rule as the app)
+function nutSafeDinner(id: string, rot: number, i: number, docs: Docs, diet: { nutFree: boolean; meat: string }) {
+  if (fitsDiet(id, docs, diet)) return id;
   const used = new Set(Object.values((PLAN.ROTATION as Record<string, string>[])[rot]));
-  const cands = (PLAN.dinners as string[]).filter(x => !used.has(x) && !recipeHasNuts(x, docs));
+  const cands = (PLAN.dinners as string[]).filter(x => !used.has(x) && fitsDiet(x, docs, diet));
   return cands.length ? cands[(rot * 5 + i) % cands.length] : id;
 }
 
@@ -90,10 +97,10 @@ function dinnerFor(t: number, docs: Docs): string | null {
     const list: string[] = t >= freezerFrom ? PLAN.FREEZER : PLAN.EASY; id = list[((n % list.length) + list.length) % list.length];
   } else if (i < 5) id = swaps[`w${rot + 1}-${k}`] || (PLAN.ROTATION as Record<string, string>[])[rot][k];
   const diet = dietOf(docs);
-  if (id) id = nutSafeDinner(id, rot, i, docs, diet.nutFree);
+  if (id) id = nutSafeDinner(id, rot, i, docs, diet);
   // A dinner swapped for just this day (from the app's Swap dinner button)
   const dayId = (docs[`plandays/${dkey(t)}`] || {}).dinner;
-  if (dayId && !(diet.nutFree && recipeHasNuts(dayId, docs))) id = dayId;
+  if (dayId && fitsDiet(dayId, docs, diet)) id = dayId;
   if (!id) return "leftovers";
   const title = (PLAN.titles as Record<string, string>)[id] || (docs[`recipes/${id}`] || {}).title || null;
   return title ? gfText(title, diet.gf) : null;
