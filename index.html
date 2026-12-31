@@ -1811,9 +1811,17 @@ function renderOptions(){
 }
 
 function renderPriceEditor(){
-  document.getElementById("priceRows").innerHTML = AISLE_NAMES.map(([a,label]) => {
+  const box = document.getElementById("priceRows"), key = `${diet.gf}|${diet.nutFree}`;
+  const yours = id => priceOverrides[priceKey(id)]!=null ? '<span class="chip ours">yours</span>' : "";
+  // Same products as last time: update the rows where they are, so the price being typed isn't lost
+  if (box.dataset.for === key){
+    box.querySelectorAll("[data-price]").forEach(i => { const id = i.dataset.price; if (i !== document.activeElement) i.value = price(id).toFixed(2); i.closest("tr").lastElementChild.innerHTML = yours(id); });
+    return;
+  }
+  box.dataset.for = key;
+  box.innerHTML = AISLE_NAMES.map(([a,label]) => {
     const ids = Object.keys(PRODUCTS).filter(id=>PRODUCTS[id][3]===a);
-    return `<tr class="ph"><th colspan="3">${label}</th></tr>` + ids.map(id=>`<tr><td>${esc(PRODUCTS[id][0])}<small>${esc(PRODUCTS[id][1])}</small></td><td class="num"><input type="number" step="0.05" min="0" inputmode="decimal" id="price-${id}" data-price="${id}" value="${price(id).toFixed(2)}" aria-label="Price of ${esc(PRODUCTS[id][0])}"></td><td>${priceOverrides[priceKey(id)]!=null?'<span class="chip ours">yours</span>':""}</td></tr>`).join("");
+    return `<tr class="ph"><th colspan="3">${label}</th></tr>` + ids.map(id=>`<tr><td>${esc(PRODUCTS[id][0])}<small>${esc(PRODUCTS[id][1])}</small></td><td class="num"><input type="number" step="0.05" min="0" inputmode="decimal" id="price-${id}" data-price="${id}" value="${price(id).toFixed(2)}" aria-label="Price of ${esc(PRODUCTS[id][0])}"></td><td>${yours(id)}</td></tr>`).join("");
   }).join("");
 }
 
@@ -1853,6 +1861,7 @@ document.addEventListener("change", e => {
   if (c.dataset && c.dataset.price){
     const v = parseFloat(c.value); const id = c.dataset.price;
     if (!isFinite(v) || v < 0) { c.value = price(id).toFixed(2); return; }
+    c.value = v.toFixed(2);
     if (Math.abs(v - PRODUCTS[id][2]) < 0.001) delete priceOverrides[priceKey(id)]; else priceOverrides[priceKey(id)] = Math.round(v*100)/100;
     renderCosts(); renderWeek(); renderPriceEditor();
     const msg = document.getElementById("priceMsg");
@@ -2242,7 +2251,7 @@ const SPECIALS_LINKS = [
   ["Coles catalogue","https://www.coles.com.au/catalogues"],
   ["IGA specials","https://www.igashop.com.au/specials"]
 ];
-let watch = [];
+let watch = [], watchTimer = null;
 function specialsWeekStart(){ // most recent Wednesday, local time, as a timestamp
   const d = new Date(); d.setHours(0,0,0,0);
   while (d.getDay() !== 3) d.setDate(d.getDate()-1);
@@ -2529,7 +2538,8 @@ renderAll(); renderIdeas(); renderOptions(); renderPriceEditor(); renderRoster()
   }, () => {});
   db.collection("watch").onSnapshot(snap => {
     watch = snap.docs.map(d => ({...d.data(), id:d.id}));
-    renderSpecials(); renderCosts();
+    const draw = () => { const a = document.activeElement; if (a && a.matches("#watchList input, #watchList select")){ clearTimeout(watchTimer); watchTimer = setTimeout(draw, 800); } else renderSpecials(); }; // not while a price is being typed
+    draw(); renderCosts();
   }, () => {});
   db.collection("plandays").onSnapshot(snap => {
     dayOverrides = {}; snap.docs.forEach(x => dayOverrides[x.id] = x.data());
@@ -2618,7 +2628,9 @@ if ("serviceWorker" in navigator){
   }
   const busy = () => {
     const a = document.activeElement;
-    return !!(a && (a.matches("input, textarea, select, [contenteditable]")) || document.querySelector("dialog[open]"));
+    // A form with something typed in it counts too, for example half a recipe while you copy the rest from Safari
+    const unsaved = () => [...document.querySelectorAll("form input, form textarea, #restoreText")].some(x => /^(text|email|password|number|time|url|textarea)$/.test(x.type) && x.value !== x.defaultValue);
+    return !!(a && (a.matches("input, textarea, select, [contenteditable]")) || document.querySelector("dialog[open]") || unsaved());
   };
   function applyUpdate(){
     if (busy()){ pending = true; return; }

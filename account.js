@@ -747,7 +747,8 @@ function renderMyLogin(){
     renderAcctBar();
     if (!typingIn("acctBody")) renderAccount();
     if (!typingIn("myLoginBody")) renderMyLogin();
-    renderLogins(); renderPeople(); checkJoins();
+    if (!typingIn("peopleBody")) renderPeople();
+    renderLogins(); checkJoins();
     if (typeof renderDietBar === "function") renderDietBar(); // kids can see but not change the diet boxes
   };
   // Opening the Family tab shows the latest list of logins and invites

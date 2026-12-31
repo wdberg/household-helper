@@ -195,6 +195,8 @@ function dayCard(t){
 function calWeekStart(){ return thisMonday() + calWeek * 7 * DAY_MS; }
 function renderCalendar(){
   const body = document.getElementById("calBody"); if (!body) return;
+  // Keep what's typed in the "Add to this day" form when the calendar redraws
+  const old = body.querySelector("form[data-evadd]"); const typed = old && old.dataset.evadd === calAdding ? {values: [...old.elements].map(x => x.value), at: [...old.elements].indexOf(document.activeElement)} : null;
   document.querySelectorAll("[data-calmode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.calmode === calMode));
   const hint = document.getElementById("calHint");
   hint.textContent = people.length ? "" : "Add your family on the Family & sign in tab to set cooks, chores and lists for each person.";
@@ -222,6 +224,8 @@ function renderCalendar(){
     }
     body.innerHTML = `<div class="month">${html}</div><p class="tip">Tap a day to open its week.</p>`;
   }
+  const form = typed && body.querySelector("form[data-evadd]");
+  if (form){ [...form.elements].forEach((x, i) => { if (x.matches("input, select")) x.value = typed.values[i]; }); if (typed.at >= 0) form.elements[typed.at].focus({preventScroll: true}); }
   renderShopLists(); renderStars();
 }
 function renderStars(){
