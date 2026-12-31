@@ -18,14 +18,14 @@ self.addEventListener("activate", e => {
     .then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== RUNTIME).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
-self.addEventListener("message", e => { if (e.data === "skipWaiting") self.skipWaiting(); });
 
-// Network first (revalidating with the site), saved copy when offline
+// Network first (revalidating with the site), saved copy when offline or when the site is having trouble
 function fresh(req, key){
+  const saved = other => caches.match(key || req, {ignoreSearch: true}).then(hit => hit || other);
   return fetch(req, {cache: "no-cache"}).then(res => {
     if (res.ok){ const copy = res.clone(); caches.open(VERSION).then(c => c.put(key || req, copy)); }
-    return res;
-  }).catch(() => caches.match(key || req, {ignoreSearch: true}).then(hit => hit || Response.error()));
+    return res.status >= 500 ? saved(res) : res;
+  }).catch(() => saved(Response.error()));
 }
 
 self.addEventListener("fetch", e => {

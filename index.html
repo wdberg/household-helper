@@ -104,7 +104,6 @@ h2{font-family:var(--display);font-weight:700;font-size:22px;margin:0 0 4px}
 .dinner .t{font-weight:600;font-size:16px}
 .linkbtn{background:none;border:0;padding:0;color:var(--accent);font:600 13px var(--body);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 select,input,textarea{font:14px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 9px;max-width:100%}
-.swap{font-size:13px;padding:4px 6px}
 .weekend{background:var(--accent-soft);border-color:transparent}
 .weekend .dn{color:var(--ink)}
 .away{background:var(--sunk);border-style:dashed}
@@ -428,7 +427,7 @@ ol.steps li b{display:block}
 body.kidmode .adultonly, body.kidmode #choreStarter, body.kidmode [data-choreedit], body.kidmode [data-choredel],
 body.kidmode .pitem .qty button, body.kidmode [data-ptbatch], body.kidmode [data-ptedit], body.kidmode [data-ptdel],
 body.kidmode [data-pdel], body.kidmode [data-cookday], body.kidmode [data-evopen], body.kidmode [data-evdel],
-body.kidmode .mrow:has(select.swap), body.kidmode [data-swapmeal], body.kidmode .onlist, body.kidmode #tab-add, body.kidmode #tab-roster, body.kidmode #view-costs details.prices,
+body.kidmode [data-swapmeal], body.kidmode .onlist, body.kidmode #tab-add, body.kidmode #tab-roster, body.kidmode #view-costs details.prices,
 body.kidmode label.restore, body.kidmode #restoreBtn, body.kidmode #view-specials .panel:has(.wadd), body.kidmode #resetPrices{display:none!important}
 body.kidmode #peopleBody input, body.kidmode #cookBody select{pointer-events:none;opacity:.75}
 /* Lunchbox planner */
@@ -942,7 +941,7 @@ body.kidmode .vegplan{display:none!important}
         <div class="reco">
           <strong>Recommended: Woolworths Delivery Unlimited, annual plan.</strong>
           <ul>
-            <li>At about 52 orders a year it costs $119, against roughly $364 paying per order at Coles or $572 at Woolworths. Join before 2 December to get the half-price $74.50 offer if it's still running.</li>
+            <li>At about 52 orders a year it costs $119, against roughly $364 paying per order at Coles or $572 at Woolworths.</li>
             <li>Keep every order at $75 or more for $0 delivery. If a week comes in under, add pantry items or merge it with the next week.</li>
             <li>Book Monday to Saturday slots; Sundays and public holidays add $2.</li>
             <li>On swing, place the home order from work for delivery at home.</li>
@@ -1297,7 +1296,6 @@ function applyRoster(){
   CYCLE = segs ? segs.reduce((a,[,n])=>a+n,0) : 1;
   FREEZER_FROM = segs ? ROSTER_START + segs[0][1]*DAY_MS : 0; // freezer meals exist from the first break onwards
 }
-function utc(d){ return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); }
 function status(t){
   if (!ROSTER) return "home";
   let i = Math.floor((t-ROSTER_START)/DAY_MS); i = ((i%CYCLE)+CYCLE)%CYCLE;
@@ -1735,7 +1733,7 @@ function saveTicks(start, t){ try{ localStorage.setItem(tickKey(start), JSON.str
    10-week cycle = 6 home weeks (1 order each) + 4 away weeks (1 order per away week for home) => ~10 orders per 10 weeks */
 const ORDERS_PER_YEAR = 52;
 const OPTIONS = [
-  {name:"Woolworths Delivery Unlimited", fee:"$119 a year (half price, $74.50, until 2 Dec 2026)", yearly:119, note:"$0 delivery on same-day and next-day orders of $75 or more. A $2 fee applies to Sunday and public holiday slots.", best:true},
+  {name:"Woolworths Delivery Unlimited", fee:"$119 a year", yearly:119, note:"$0 delivery on same-day and next-day orders of $75 or more. A $2 fee applies to Sunday and public holiday slots.", best:true},
   {name:"Coles Plus Delivery", fee:"$19 a month or $199 a year", yearly:199, note:"$0 delivery on orders of $75 or more, plus free Rapid Click & Collect."},
   {name:"Coles, pay per delivery", fee:"$2 to $11 an order", yearly:7*ORDERS_PER_YEAR, note:"Fee depends on time slot and order size. Minimum order $50; free over $250."},
   {name:"Woolworths, pay per delivery", fee:"$7 to $15 an order", yearly:11*ORDERS_PER_YEAR, note:"Minimum order $50; free over $250 in some postcodes."},
@@ -2025,43 +2023,6 @@ async function decodeBarcode(file){
   return {code:null};
 }
 
-/* Ask Claude to read the barcode digits and the product name from the photo (viewer's own Claude usage, asks once) */
-let sampleFn = null, sampleImages = false;
-(async () => {
-  try{
-    sampleFn = null; // phone version: no Claude account
-    if (sampleFn){ const lim = await sampleFn.limits().catch(()=>null); sampleImages = !!(lim && lim.images); }
-  }catch{ sampleFn = null; }
-})();
-async function identifyPhoto(file){
-  if (!sampleFn || !sampleImages) return null;
-  const prompt = 'This photo shows a grocery or household product from an Australian supermarket, taken to read its barcode. '
-    + 'Read the digits printed under the barcode, and the product name and size from the packaging if visible. '
-    + 'Reply with only JSON like {"barcode":"9300000000000","name":"Brand product name","size":"400ml"}. '
-    + 'Use null for anything you cannot read clearly. The barcode must be only digits, exactly as printed; never guess digits.';
-  try{
-    const out = await sampleFn.json(prompt, {images:file, modelTier:"quick"});
-    if (!out || typeof out !== "object") return null;
-    const bc = out.barcode ? String(out.barcode).replace(/\D/g,"") : "";
-    return {barcode: bc.length >= 8 ? bc : "", name: out.name ? String(out.name).slice(0,80) : "", size: out.size ? String(out.size).slice(0,30) : ""};
-  }catch(e){
-    if (e && (e.code === "not_granted" || e.code === "sampling_disabled" || e.code === "images_unavailable")) sampleImages = false;
-    return null;
-  }
-}
-async function fillFromPhoto(file){
-  const msg = document.getElementById("s-msg"); if (!msg) return;
-  msg.textContent = "Asking Claude to read the photo…";
-  const r = await identifyPhoto(file);
-  const msg2 = document.getElementById("s-msg"); if (!msg2) return;   // dialog closed meanwhile
-  if (!r){ msg2.textContent = sampleImages ? "Couldn't read it from the photo. Type it in instead." : ""; return; }
-  const set = (id, v) => { const el = document.getElementById(id); if (el && !el.value && v) el.value = v; };
-  set("s-code", r.barcode); set("s-name", r.name && r.size && !r.name.includes(r.size) ? `${r.name} ${r.size}` : r.name); set("s-pack", r.size);
-  const code = document.getElementById("s-code").value.trim();
-  if (code && itemByBarcode(code)){ scanDialog(code); return; }
-  msg2.textContent = r.barcode || r.name ? "Filled in from the photo. Check the numbers match the pack." : "Couldn't read it from the photo. Type it in instead.";
-}
-
 document.addEventListener("change", async e => {
   if (e.target.id !== "scanInput") return;
   const file = e.target.files && e.target.files[0]; e.target.value = "";
@@ -2074,7 +2035,6 @@ document.addEventListener("change", async e => {
   if (res.code && itemByBarcode(res.code)){ scanDialog(res.code); return; }
   const note = res.code ? "" : res.loadFailed ? "The barcode reader couldn't load here." : "Couldn't read the barcode lines in that photo.";
   scanDialog(res.code || "", note);
-  fillFromPhoto(file);
 });
 
 function scanDialog(code, note){

@@ -279,7 +279,6 @@ async function addMealToList(name, id, day){
   for (const x of add) await addShop(x, who, wk);
   return {added: add.length, total: items.length, label, wk};
 }
-async function addToMyList(recipeId){ return (await addMealToList("", recipeId)).added; }
 const addMealBtn = (name, id, day, cls = "swapbtn addmeal") => !id && /leftovers/i.test(name || "") ? "" : `<button class="${cls}" data-addmeal="1" data-name="${esc(name || "")}" data-id="${esc(id || "")}"${day != null ? ` data-day="${dkey(day)}"` : ""} aria-label="Add ${esc(gfText(name || (byId(id) || {}).title || "meal"))} to the shopping list">+ Shopping list</button>`;
 
 /* Family lists also appear in the online order list */
@@ -456,14 +455,6 @@ document.addEventListener("click", async e => {
     if (typeof toast === "function") toast(text, 5000);
     b.textContent = res.added ? "✓ Added" : "✓ On the list";
     setTimeout(() => { b.textContent = old; b.disabled = false; }, 2500);
-  }
-  if (d.addlist){
-    const msg = document.getElementById("addListMsg");
-    if (!canSave()){ msg.textContent = "This browser can't save."; return; }
-    b.disabled = true;
-    const n = await addToMyList(d.addlist);
-    const p = person(me);
-    msg.innerHTML = `Added ${n} items to ${p ? esc(p.name) + "'s" : "Everyone's"} list for this week. <button class="linkbtn" data-view="calendar" onclick="document.getElementById('dlg').close()">See lists</button>`;
   }
 });
 
