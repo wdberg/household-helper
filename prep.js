@@ -3,7 +3,8 @@
    Each has its recipe and a Swap button. One tap adds the ingredients to the shopping list, and the prep day
    shows on This week. Loaded after stepshop.js; uses all, byId, nutOk, gfText, IDEAS, USES, PRODUCTS, addShop and friends. */
 
-let prepCfg = {on: true, day: "sun", meals: 3, snack: true};
+const PREP_DEFAULT = {on: true, day: "sun", meals: 3, snack: true};
+let prepCfg = {...PREP_DEFAULT};
 let prepPlans = {}; // {"2026-12-07": {meals: [id, id, id], snack: [name, id], done: {...}}} keyed by the Monday of the week it feeds
 let prepWeekOff = null, prepMsgText = "";
 
@@ -169,6 +170,6 @@ document.addEventListener("submit", async e => {
   renderPrep();
   document.addEventListener("hh-newday", e => { if (e.detail.weeks) prepWeekOff = null; renderPrep(); });
   if (!db) return;
-  db.doc("settings/prep").onSnapshot(s => { if (s.exists) prepCfg = {on: true, day: "sun", meals: 3, snack: true, ...s.data()}; renderPrep(); if (typeof renderWeek === "function") renderWeek(); });
+  db.doc("settings/prep").onSnapshot(s => { prepCfg = {...PREP_DEFAULT, ...(s.exists ? s.data() : {})}; renderPrep(); if (typeof renderWeek === "function") renderWeek(); });
   db.collection("prep").onSnapshot(s => { prepPlans = {}; s.docs.forEach(x => prepPlans[x.id] = x.data()); renderPrep(); if (typeof renderWeek === "function") renderWeek(); });
 })();

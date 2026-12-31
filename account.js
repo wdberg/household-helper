@@ -92,6 +92,7 @@ const Cloud = (() => {
     set(k, v){ try{ v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); }catch{} }
   };
   let pending = {}; try{ pending = JSON.parse(ls.get("hh-pending") || "{}") || {}; }catch{ pending = {}; }
+  const touched = {}; // when each item was last changed on this phone, so a refresh already on its way can't undo it
   const savePending = () => ls.set("hh-pending", JSON.stringify(pending));
   const notify = () => listeners.forEach(f => { try{ f(); }catch(e){ console.error(e); } });
   const setState = s => { state = s; notify(); };
@@ -109,6 +110,7 @@ const Cloud = (() => {
       clearTimeout(revertTimer); revertTimer = setTimeout(() => pull().catch(() => {}), 300);
       return;
     }
+    touched[path] = Date.now();
     pending[path] = {d: data, at: Date.now()}; savePending();
     clearTimeout(flushTimer); flushTimer = setTimeout(flush, 400);
   });
@@ -174,11 +176,12 @@ const Cloud = (() => {
   // Bring this phone up to date with the family, keeping changes not yet sent
   async function pull(){
     if (!user || !fam || !navigator.onLine) return;
-    lastPull = Date.now();
+    const began = lastPull = Date.now(), waiting = new Set(Object.keys(pending));
     const cloud = await pullAll();
     const local = localDb._export(); const changes = [];
-    Object.keys(local).forEach(k => { if (!(k in cloud) && !pending[k]) changes.push([k, null]); });
-    Object.keys(cloud).forEach(k => { if (!pending[k] && JSON.stringify(cloud[k]) !== JSON.stringify(local[k])) changes.push([k, cloud[k]]); });
+    const mine = k => pending[k] || waiting.has(k) || touched[k] >= began;
+    Object.keys(local).forEach(k => { if (!(k in cloud) && !mine(k)) changes.push([k, null]); });
+    Object.keys(cloud).forEach(k => { if (!mine(k) && JSON.stringify(cloud[k]) !== JSON.stringify(local[k])) changes.push([k, cloud[k]]); });
     if (changes.length) localDb._apply(changes);
   }
 
@@ -324,6 +327,8 @@ const Cloud = (() => {
       if (wasTemp){ await rpc("password_changed"); await loadFamily(); }
       if (recovery || wasTemp){ recovery = false; notify(); }
     },
+    // Send anything waiting now; returns how many changes still haven't gone
+    async sendNow(){ await flush(); for (let i = 0; i < 50 && flushing; i++) await new Promise(r => setTimeout(r, 100)); return Object.keys(pending).length; },
     resetPassword: uid => rpc("reset_member_password", {p_user: uid}),
     async reset(email){ const captchaToken = await captchaToken_(); const {error} = await client().auth.resetPasswordForEmail(email, {redirectTo: redirect(), captchaToken}).finally(resetCaptcha); if (error) throw error; },
     async signOut(){
@@ -371,7 +376,7 @@ function renderAcctBar(){
 }
 
 /* ---------- Family tab: sign up, sign in, family, logins, invites, your login ---------- */
-let authMode = "start", pendingJoinCode = "", linkProblem = "";
+let authMode = "start", pendingJoinCode = "", linkProblem = "", signOutAnyway = false;
 const field = (id, label, attrs = "", hint = "") => `<label>${label}${hint ? ` <span class="tip">${hint}</span>` : ""}<input id="${id}" ${attrs}></label>`;
 const pw = (id, label = "Password", hint = "(at least 8 characters)", ac = "new-password") => field(id, label, `type="password" minlength="${ac === "current-password" ? 6 : 8}" autocomplete="${ac}" required`, hint);
 const privacyLink = '<p class="tip">By signing up you agree to how your data is kept, explained in the <button type="button" class="linkbtn" data-showprivacy="1">privacy notice</button>.</p>';
@@ -633,7 +638,14 @@ document.addEventListener("click", async e => {
   }
   if (b.id === "signOut"){
     if (d.confirm !== "1"){ d.confirm = "1"; b.textContent = "Tap again to sign out of this phone"; return; }
-    b.disabled = true; await Cloud.signOut(); authMode = "start"; renderAll(); renderAccount(); toast("Signed out. Your family's data is still safe in your account.");
+    b.disabled = true;
+    const unsent = await Cloud.sendNow();
+    if (unsent && !signOutAnyway){
+      signOutAnyway = true; renderMyLogin();
+      toast(`${unsent} change${unsent > 1 ? "s haven't" : " hasn't"} reached your family yet. Connect to the internet first, or sign out again to lose ${unsent > 1 ? "them" : "it"}.`, 9000);
+      return;
+    }
+    signOutAnyway = false; await Cloud.signOut(); authMode = "start"; renderAll(); renderAccount(); toast("Signed out. Your family's data is still safe in your account.");
   }
 });
 
