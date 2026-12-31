@@ -885,7 +885,7 @@ body.kidmode .vegplan{display:none!important}
     <section id="view-ideas" hidden>
       <div class="lunchwrap">
       <h2 id="lunchboxes">School lunchboxes</h2>
-      <p class="sub">Plan each child's lunchbox for the school week: a main, fruit or veg, a snack and an extra. Every idea is gluten free. Tap a box to pick from ideas or type your own, then add it all to the shopping list in one go.</p>
+      <p class="sub">Plan each child's lunchbox for the school week: a main, fruit or veg, a snack and an extra. <span id="lbGF">Every idea is gluten free. </span>Tap a box to pick from ideas or type your own, then add it all to the shopping list in one go.</p>
       <div class="panel" id="lbSettingsPanel">
         <h3>Who needs a lunchbox?</h3>
         <div class="kidpicks" id="lbKidsPick"></div>
@@ -1642,7 +1642,7 @@ function renderDietBar(){
     (diet.meat === "veg" ? " All meals are vegetarian." : diet.meat === "fish" ? " Meals are vegetarian or include fish and seafood, with no meat." : "");
   const sub = document.getElementById("ideasSub");
   if (sub) sub.innerHTML = "Breakfasts, lunches and snacks. Tap <strong>Recipe &amp; ingredients</strong> for the full method and shopping list." + (diet.gf ? " GF means safe as written; check labels on packaged items." : "");
-  const sw = document.getElementById("gfSwaps"); if (sw) sw.hidden = !diet.gf;
+  document.getElementById("gfSwaps").hidden = document.getElementById("lbGF").hidden = !diet.gf;
 }
 // Redraw everything that depends on the diet
 function dietChanged(){
@@ -1679,11 +1679,11 @@ function weekBasket(w, withNeeds){
   const add = (r, mult, why) => {
     if (!r) return;
     const c = recipeCost(r);
-    if (c!=null){ mealCost += c*mult; } else uncosted.push(r.title);
+    if (c!=null){ mealCost += c*mult; } else uncosted.push(gfText(r.title));
     serves += 2*mult;
-    if (r.ours){ String(r.ingredients||"").split("\n").map(x=>x.trim()).filter(Boolean).forEach(x=>extras.push({name:x, for:r.title})); return; }
+    if (r.ours){ String(r.ingredients||"").split("\n").map(x=>x.trim()).filter(Boolean).forEach(x=>extras.push({name:x, for:gfText(r.title)})); return; }
     Object.entries(USES[r.id]||{}).forEach(([p,q]) => {
-      need[p] = need[p] || {q:0, for:new Set()}; need[p].q += q*mult; need[p].for.add(why || r.title);
+      need[p] = need[p] || {q:0, for:new Set()}; need[p].q += q*mult; need[p].for.add(why || gfText(r.title));
     });
   };
   days.forEach(d => {
@@ -1792,7 +1792,7 @@ function renderCosts(){
   // dinner costs for this rotation week
   document.getElementById("dinnerCosts").innerHTML = b.days.filter(d=>d.mode==="cook"||d.mode==="easy").map(d=>{
     const r = byId(d.dinner); const c = recipeCost(r); const mult = d.mode==="cook" && r && r.left ? 2 : 1;
-    return `<tr><td>${DAYS.find(x=>x[0]===d.k)[1].slice(0,3)}</td><td>${esc(r?r.title:"")}${mult===2?' <span class="chip">×2</span>':""}</td><td class="num">${c==null?"–":money(c/2)}</td><td class="num">${c==null?"–":money(c*mult)}</td></tr>`;
+    return `<tr><td>${DAYS.find(x=>x[0]===d.k)[1].slice(0,3)}</td><td>${esc(r?gfText(r.title):"")}${mult===2?' <span class="chip">×2</span>':""}</td><td class="num">${c==null?"–":money(c/2)}</td><td class="num">${c==null?"–":money(c*mult)}</td></tr>`;
   }).join("") || `<tr><td colspan="4" class="tip">No dinners to cook this week. It's freezer meals at home.</td></tr>`;
 
   // upcoming weeks
@@ -1821,7 +1821,7 @@ function renderPriceEditor(){
   }
   box.dataset.for = key;
   box.innerHTML = AISLE_NAMES.map(([a,label]) => {
-    const ids = Object.keys(PRODUCTS).filter(id=>PRODUCTS[id][3]===a);
+    const ids = Object.keys(PRODUCTS).filter(id=>PRODUCTS[id][3]===a); if (!ids.length) return "";
     return `<tr class="ph"><th colspan="3">${label}</th></tr>` + ids.map(id=>`<tr><td>${esc(PRODUCTS[id][0])}<small>${esc(PRODUCTS[id][1])}</small></td><td class="num"><input type="number" step="0.05" min="0" inputmode="decimal" id="price-${id}" data-price="${id}" value="${price(id).toFixed(2)}" aria-label="Price of ${esc(PRODUCTS[id][0])}"></td><td>${yours(id)}</td></tr>`).join("");
   }).join("");
 }
@@ -2247,7 +2247,7 @@ function renderSpecials(){
     `<div class="sbanner ${sale.length?"good":due?"due":""}">${sale.length ? `<strong>${sale.length} on sale at or under your target</strong> this week: ${sale.map(w=>esc(watchName(w))).join(", ")}.` : due ? `<strong>${due} item${due===1?"":"s"} to check.</strong> ${today===3?"New specials started today.":`Specials started ${fmtLocal(wk)}.`}` : "All watched items checked for this week's specials."}</div>`;
   document.getElementById("specialsLinks").innerHTML = SPECIALS_LINKS.map(([l,u])=>`<a class="ci-link" href="${u}" target="_blank" rel="noopener">${l} ↗</a>`).join("");
   const opts = AISLE_NAMES.map(([a,label]) => `<optgroup label="${label}">${Object.keys(PRODUCTS).filter(id=>PRODUCTS[id][3]===a).map(id=>`<option value="${id}">${esc(PRODUCTS[id][0])}</option>`).join("")}</optgroup>`).join("");
-  const sel = document.getElementById("w-pick"); if (sel && !sel.dataset.filled){ sel.innerHTML = `<option value="">Pick an item…</option>${opts}<option value="__other">Something else…</option>`; sel.dataset.filled = "1"; }
+  const sel = document.getElementById("w-pick"), forDiet = `${diet.gf}|${diet.nutFree}`; if (sel && sel.dataset.filled !== forDiet){ sel.innerHTML = `<option value="">Pick an item…</option>${opts}<option value="__other">Something else…</option>`; sel.dataset.filled = forDiet; }
   if (!watch.length){ box.innerHTML = `<p class="empty">Nothing on your watchlist yet. Add the things you buy often and the price you'd happily pay, like coffee, meat, laundry liquid or nappies.</p>`; return; }
   const order = {sale:0, due:1, checked:2};
   box.innerHTML = [...watch].sort((a,b)=>order[watchState(a)]-order[watchState(b)] || watchName(a).localeCompare(watchName(b))).map(w => {
@@ -2354,7 +2354,7 @@ function openRecipe(id){
     ${r.ours && !r.gf && diet.gf?`<div class="gfnote"><strong>Not checked for gluten.</strong> This is one of our own recipes with no gluten-free note, so check each ingredient.</div>`:""}
     ${diet.meat && VEG_NOTES[r.id] ? `<div class="gfnote"><strong>${diet.meat === "veg" ? "Vegetarian" : "Pescatarian"}:</strong> ${esc(VEG_NOTES[r.id])}</div>` : ""}
     ${ing.length?`<div><div class="mlab">${full?"Ingredients":"Key ingredients"}${r.serves?` · serves ${r.serves}`:""}</div><ul>${ing.map(x=>`<li>${esc(gfText(x))}</li>`).join("")}</ul></div>`:""}
-    ${steps.length?`<div><div class="mlab">Method</div><ol>${steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>`:""}
+    ${steps.length?`<div><div class="mlab">Method</div><ol>${steps.map(x=>`<li>${esc(gfText(x))}</li>`).join("")}</ol></div>`:""}
     ${!full?'<p class="tip">Full ingredients and method are on the original site.</p>':""}
     ${typeof addMealBtn === "function" ? `<div class="row">${addMealBtn(r.title, r.id, null, "btn ghost")}<span class="tip">${full ? "Adds the ingredients" : "Adds the main ingredients"} to your shopping list for this week.</span></div>`:""}
     <div class="row">
