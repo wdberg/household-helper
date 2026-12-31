@@ -1,6 +1,7 @@
 /* Household Helper: school lunchbox planner.
    Monday to Friday for each child: a main, fruit or veg, a snack and an extra.
-   Ideas are gluten free; with "nut-free school" on, nut ideas are left out and anything with nuts is flagged.
+   Ideas are gluten free; with "nut-free school" on, nut ideas are left out and anything with nuts is flagged
+   (the same goes for meat with Vegetarian or Pescatarian on).
    Loaded after pantry.js; uses people, person, pchip, addShop, dkey, thisMonday and friends. */
 
 const LB_SLOTS = [["main", "Main"], ["fruit", "Fruit or veg"], ["snack", "Snack"], ["extra", "Extra"]];
@@ -16,6 +17,7 @@ const LB_IDEAS = {
   extra: ["Water bottle", "Small milk", "Fruit purée pouch", "GF nut-free muesli bar", "Cold water and an ice brick"]
 };
 // Nut checks (hasNuts) and the family's diet (diet.gf, diet.nutFree) come from the main app
+const LB_NUTS = "Contains nuts? Not for a nut-free school";
 // Ideas that fit Our diet (nut free, vegetarian, pescatarian)
 const lbIdeas = slot => LB_IDEAS[slot].filter(dietTextOk);
 let lbSettings = {kids: [], nutFree: true}, lbWeeks = {}, lbWeekOff = null, lbKid = "";
@@ -55,10 +57,10 @@ function renderLunch(){
       const day = plan[d] || {};
       return `<article class="lbday"><div class="dn">${DAYS[i][1].slice(0, 3)} <span class="dd">${fmt(mon + i * DAY_MS)}</span></div>
         ${LB_SLOTS.map(([s, label]) => {
-          const v = day[s] || ""; const r = recipeByTitle(v); const nut = diet.nutFree && hasNuts(v);
+          const v = day[s] || ""; const r = recipeByTitle(v);
           return `<label class="lbslot"><span class="mlab">${label}</span>
             <input value="${esc(v)}" list="lb-${s}" maxlength="80" data-lbday="${d}" data-lbslot="${s}" placeholder="${esc(gfText((lbIdeas(s)[(i * 3 + LB_SLOTS.findIndex(x => x[0] === s)) % Math.max(1, lbIdeas(s).length)]) || ""))}" aria-label="${DAYS[i][1]} ${label.toLowerCase()} for ${esc(kid.name)}" autocomplete="off">
-            ${nut ? '<span class="chip nutflag">Contains nuts? Not for a nut-free school</span>' : ""}${r ? `<button type="button" class="linkbtn" data-open="${esc(r.id)}">Recipe</button>` : ""}</label>`;
+            ${dietFlag(v, LB_NUTS)}${r ? `<button type="button" class="linkbtn" data-open="${esc(r.id)}">Recipe</button>` : ""}</label>`;
         }).join("")}</article>`;
     }).join("")}</div>`;
   // Suggestions for each slot (nut ideas left out when the school is nut-free)
@@ -146,10 +148,10 @@ document.addEventListener("change", async e => {
   if (d.lbslot){
     const v = c.value.trim().slice(0, 80);
     await saveLunchDay(lbMonday(), lbKid, d.lbday, d.lbslot, v);
-    // Refresh just this slot's nut flag and recipe link
+    // Refresh just this slot's flag and recipe link
     const label = c.closest(".lbslot"); if (label){
       label.querySelectorAll(".nutflag, .linkbtn").forEach(x => x.remove());
-      if (diet.nutFree && hasNuts(v)) label.insertAdjacentHTML("beforeend", '<span class="chip nutflag">Contains nuts? Not for a nut-free school</span>');
+      label.insertAdjacentHTML("beforeend", dietFlag(v, LB_NUTS));
       const r = recipeByTitle(v); if (r) label.insertAdjacentHTML("beforeend", `<button type="button" class="linkbtn" data-open="${esc(r.id)}">Recipe</button>`);
     }
   }

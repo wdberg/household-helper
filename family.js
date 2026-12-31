@@ -255,7 +255,7 @@ async function addShop(name, personId, week){
 /* ---------- Add any meal's main ingredients to a shopping list ---------- */
 // The written ingredient list, or for web recipes the main products the app shops for (pantry staples left out)
 function mealIngredients(r){
-  const lines = (Array.isArray(r.ingredients) ? r.ingredients : String(r.ingredients || "").split("\n")).map(x => x.trim()).filter(Boolean);
+  const lines = (Array.isArray(r.ingredients) ? r.ingredients : String(r.ingredients || "").split("\n")).map(x => x.trim()).filter(Boolean).map(dietLine);
   if (lines.length) return lines;
   if (USES[r.id]) return Object.keys(USES[r.id]).filter(p => PRODUCTS[p] && !PRODUCTS[p][4]).map(p => PRODUCTS[p][0]);
   return r.key || [];

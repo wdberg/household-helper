@@ -1259,6 +1259,13 @@ const ROTATION = [
 const DAYS = [["mon","Monday"],["tue","Tuesday"],["wed","Wednesday"],["thu","Thursday"],["fri","Friday"],["sat","Saturday"],["sun","Sunday"]];
 /* Freezer meals cooked on batch day, reheated while Dad is away */
 const FREEZER = ["bolognese","lentil-soup","meatball-zucchini","sweet-potato-soup","enchilada-traybake","beef-bean-rice"];
+// The freezer meals for this family's diet: ones that don't fit are replaced by other leftover-friendly dinners, best freezers first
+function freezerMeals(){
+  if (FREEZER.every(id => nutOk(byId(id)))) return FREEZER;
+  const freezes = r => /freez/i.test([...(r.method || []), r.gf].join(" ")) ? 1 : 0;
+  const more = BUILTIN.filter(r => r.type === "dinner" && r.left && !FREEZER.includes(r.id) && nutOk(r)).sort((a, b) => freezes(b) - freezes(a));
+  return FREEZER.map(id => nutOk(byId(id)) ? id : (more.shift() || {}).id).filter(Boolean);
+}
 /* Quick cooks for away days when the freezer is empty */
 const EASY = ["kaleslaw-chicken","salmon-skewers","thai-beef-cups","falafel-wraps","schnitzel"];
 
@@ -1317,7 +1324,7 @@ const IDEAS = {
     ["Chicken, quinoa & roast veg bowl","Use Monday's chicken or a supermarket roast chook.","ln-quinoa-bowl"],
     ["Tuna & bean salad","Tinned tuna, cannellini beans, cucumber, tomato, olive oil and lemon.","ln-tuna-bean"],
     ["Rice paper rolls","Fill with leftover chicken, lettuce, carrot, herbs. Packs well.","rice-paper-rolls"],
-    ["GF wrap with hummus & salad","Add leftover chicken or a boiled egg.","ln-wrap"],
+    ["GF wrap with hummus & salad","Add a boiled egg or leftover chicken.","ln-wrap"],
     ["Frittata slice","Bake a tray on Sunday, slice for the week. Keeps 3–4 days in the fridge.","ln-frittata"]
   ],
   snack:[
@@ -1372,7 +1379,7 @@ function dayPlan(w, i){
   const out = {t, k, st, rot, breakfast: bf[0], breakfastId: bf[2], lunch: ln[0], lunchId: ln[2]};
   if (st === "away"){
     const n = Math.floor((t-ROSTER_START)/DAY_MS);
-    if (t >= FREEZER_FROM){ out.mode="freezer"; out.dinner = nutSafeDinner(FREEZER[((n%FREEZER.length)+FREEZER.length)%FREEZER.length], rot, i); }
+    if (t >= FREEZER_FROM){ out.mode="freezer"; const fz = freezerMeals(); out.dinner = fz[mod(n, fz.length)]; }
     else { out.mode="easy"; out.dinner = nutSafeDinner(EASY[((n%EASY.length)+EASY.length)%EASY.length], rot, i); }
     out.lunch = "Dinner leftovers or a GF wrap with hummus & salad"; out.lunchId = "ln-wrap";
   } else if (i < 5){
@@ -1383,8 +1390,10 @@ function dayPlan(w, i){
   // Swaps made for just this day (breakfast, lunch or dinner)
   const ov = dayOverrides[new Date(t).toISOString().slice(0, 10)];
   if (ov){
-    if (ov.breakfast){ out.breakfast = ov.breakfast[0]; out.breakfastId = ov.breakfast[1] || ""; out.bfSwapped = true; }
-    if (ov.lunch){ out.lunch = ov.lunch[0]; out.lunchId = ov.lunch[1] || ""; out.lnSwapped = true; }
+    // A swapped-in recipe that no longer fits Our diet goes back to the plan; anything typed in stays, and is flagged
+    const fits = x => x && (!byId(x[1]) || nutOk(byId(x[1])));
+    if (fits(ov.breakfast)){ out.breakfast = ov.breakfast[0]; out.breakfastId = ov.breakfast[1] || ""; out.bfSwapped = true; }
+    if (fits(ov.lunch)){ out.lunch = ov.lunch[0]; out.lunchId = ov.lunch[1] || ""; out.lnSwapped = true; }
     if (ov.dinner && byId(ov.dinner) && nutOk(byId(ov.dinner))){ out.dinner = ov.dinner; out.dnSwapped = true; if (out.mode === "leftovers") out.mode = "cook"; }
   }
   return out;
@@ -1423,16 +1432,17 @@ function renderWeek(){
     const dk = new Date(d.t).toISOString().slice(0, 10);
     const swapBtn = (meal, label) => `<button class="swapbtn" data-swapmeal="${meal}" data-swapday="${dk}" data-swapi="${i}" aria-label="Swap ${name} ${meal}">⇄ ${label}</button>`;
     const swappedChip = '<span class="chip okchip">swapped</span>';
+    const flag = (name, id) => id ? "" : dietFlag(name);
     dinnerRow = dinnerRow.replace(/<\/div><\/div>$/, `${d.dnSwapped ? swappedChip : ""}</div></div>`) + `<div class="mrow swaprow"><span></span><div class="btnrow">${swapBtn("dinner", d.mode === "leftovers" ? "Cook something instead" : "Swap dinner")}${d.mode === "cook" || d.mode === "easy" ? '<button class="swapbtn onlist" data-view="costs" title="This dinner\'s ingredients are added to the order list automatically">✓ On the order list</button>' : ""}</div></div>`;
-    const batchRow = batch ? `<div class="mrow"><span class="mlab">Batch cook</span><span class="tip"><strong>You fly out ${fmt(nextAway)}.</strong> Cook double batches of ${FREEZER.map(id=>esc(gfText(byId(id).title))).join(", ")}. Portion for two, label with the date, freeze. That covers the swing.</span></div>` : "";
+    const batchRow = batch ? `<div class="mrow"><span class="mlab">Batch cook</span><span class="tip"><strong>You fly out ${fmt(nextAway)}.</strong> Cook double batches of ${freezerMeals().map(id=>esc(gfText(byId(id).title))).join(", ")}. Portion for two, label with the date, freeze. That covers the swing.</span></div>` : "";
     return `<article class="${cls}">
       <div><div class="dn">${name.slice(0,3)}</div><div class="dd">${fmt(d.t)}</div>${d.st==="away"?'<div class="aw">away</div>':""}</div>
       <div class="meals">
         ${typeof cookRowHtml === "function" ? cookRowHtml(d.t) : ""}
         ${typeof prepRowHtml === "function" ? prepRowHtml(d.t) : ""}
-        <div class="mrow"><span class="mlab">Breakfast</span><div class="dinner"><span>${esc(gfText(d.breakfast))}</span>${d.breakfastId?`<button class="linkbtn" data-open="${esc(d.breakfastId)}">Recipe</button>`:""}${d.bfSwapped ? swappedChip : ""}</div></div>
+        <div class="mrow"><span class="mlab">Breakfast</span><div class="dinner"><span>${esc(gfText(d.breakfast))}</span>${d.breakfastId?`<button class="linkbtn" data-open="${esc(d.breakfastId)}">Recipe</button>`:""}${d.bfSwapped ? swappedChip + flag(d.breakfast, d.breakfastId) : ""}</div></div>
         <div class="mrow swaprow"><span></span><div class="btnrow">${swapBtn("breakfast", "Swap breakfast")}${typeof addMealBtn === "function" ? addMealBtn(d.breakfast, d.breakfastId, d.t) : ""}</div></div>
-        <div class="mrow"><span class="mlab">Lunch</span><div class="dinner"><span>${esc(gfText(d.lunch))}</span>${d.lunchId?`<button class="linkbtn" data-open="${esc(d.lunchId)}">Recipe</button>`:""}${d.lnSwapped ? swappedChip : ""}</div></div>
+        <div class="mrow"><span class="mlab">Lunch</span><div class="dinner"><span>${esc(gfText(d.lunch))}</span>${d.lunchId?`<button class="linkbtn" data-open="${esc(d.lunchId)}">Recipe</button>`:""}${d.lnSwapped ? swappedChip + flag(d.lunch, d.lunchId) : ""}</div></div>
         <div class="mrow swaprow"><span></span><div class="btnrow">${swapBtn("lunch", "Swap lunch")}${typeof addMealBtn === "function" ? addMealBtn(d.lunch, d.lunchId, d.t) : ""}</div></div>
         ${dinnerRow}${batchRow}
       </div>
@@ -1585,11 +1595,16 @@ const recipeHasNuts = r => !!r && hasNuts(recipeText(r));
 const MEAT_WORDS = /\b(chicken|chook|beef|pork|lamb|ham|bacon|mince|sausages?|salami|prosciutto|turkey|drumsticks?|meatballs?|schnitzel)\b/i;
 const FISH_WORDS = /\b(fish|tuna|salmon|prawns?|seafood|sushi|anchov(y|ies)|sardines?)\b/i;
 const meatOk = r => !diet.meat || !!r && (r.diet === "veg" || (diet.meat === "fish" && r.diet === "fish"));
-const meatTextOk = t => !diet.meat || !(MEAT_WORDS.test(t || "") || (diet.meat === "veg" && FISH_WORDS.test(t || "")));
+// "Veggie sausages" are fine
+const meatTextOk = t => { t = String(t || "").replace(/\b(veggie|vegetarian|vegan|plant[- ]based|meat[- ]free)\s+\w+/gi, ""); return !diet.meat || !(MEAT_WORDS.test(t) || (diet.meat === "veg" && FISH_WORDS.test(t))); };
 // Fits Our diet: no nuts if Nut free is on, and no meat (or fish) if Vegetarian (or Pescatarian) is on
 const nutOk = r => (!diet.nutFree || !recipeHasNuts(r)) && meatOk(r);
 const dietTextOk = t => !(diet.nutFree && hasNuts(t)) && meatTextOk(t);
 const ideaOk = it => it[2] && byId(it[2]) ? nutOk(byId(it[2])) && !(diet.nutFree && hasNuts(it[0] + " " + (it[1] || ""))) : dietTextOk(it[0] + " " + (it[1] || ""));
+// "Leftover chicken, or 4 boiled eggs": only the part that fits when Vegetarian or Pescatarian is on
+const dietLine = s => { if (meatTextOk(s)) return s; const ok = String(s).split(/,?\s+or\s+/).filter(meatTextOk); return ok.length ? ok.join(" or ") : s; };
+// A flag for something typed in that doesn't look right for Our diet
+const dietFlag = (t, nutText = "Contains nuts?") => { const x = diet.nutFree && hasNuts(t) ? nutText : meatTextOk(t) ? "" : diet.meat === "veg" ? "Has meat or fish?" : "Has meat?"; return x && `<span class="chip nutflag">${x}</span>`; };
 // A planned dinner that doesn't fit Our diet is replaced by one that does, not already in that week
 function nutSafeDinner(id, rot, i){
   if (nutOk(byId(id))) return id;
@@ -1662,7 +1677,7 @@ function weekBasket(w, withNeeds){
   });
   const sun = days[6]; const na = sun.st==="home" ? nextAwayStart(sun.t) : null;
   const batch = !!(na && na - sun.t <= 3*DAY_MS);
-  if (batch) FREEZER.forEach(id => add(byId(id), 2, "Freezer batch"));
+  if (batch) freezerMeals().forEach(id => add(byId(id), 2, "Freezer batch"));
   const homeDays = days.filter(d=>d.st==="home").length;
   const staples = homeDays >= 4 ? STAPLES_HOME : STAPLES_AWAY;
   let stapleCost = 0;
@@ -2333,7 +2348,7 @@ function renderRecipes(){
 }
 
 function renderIdeas(){
-  const sec = (h, arr) => `<section><h3>${h}</h3><ul>${arr.filter(ideaOk).map(([t,n,id])=>{ const note = gfNote(n); return `<li>${esc(gfText(t))}${id?` <button class="linkbtn" data-open="${esc(id)}">Recipe &amp; ingredients</button>`:""}${typeof addMealBtn === "function" ? " " + addMealBtn(t, id, null, "linkbtn") : ""}${note?`<small>${esc(note)}</small>`:""}</li>`; }).join("")}</ul></section>`;
+  const sec = (h, arr) => `<section><h3>${h}</h3><ul>${arr.filter(ideaOk).map(([t,n,id])=>{ const note = dietLine(gfNote(n)); return `<li>${esc(gfText(t))}${id?` <button class="linkbtn" data-open="${esc(id)}">Recipe &amp; ingredients</button>`:""}${typeof addMealBtn === "function" ? " " + addMealBtn(t, id, null, "linkbtn") : ""}${note?`<small>${esc(note)}</small>`:""}</li>`; }).join("")}</ul></section>`;
   document.getElementById("ideas").innerHTML = sec("Breakfast",IDEAS.breakfast)+sec("Lunch",IDEAS.lunch)+sec("Snacks",IDEAS.snack);
   document.getElementById("swapRows").innerHTML = SWAPS.map(([a,b])=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join("");
 }
@@ -2342,7 +2357,7 @@ function openRecipe(id){
   const r = byId(id); if(!r) return;
   const lines = s => (Array.isArray(s)?s:String(s||"").split("\n")).map(x=>x.trim()).filter(Boolean);
   const full = r.ours || !!r.ingredients;
-  const ing = full ? lines(r.ingredients) : r.key;
+  const ing = (full ? lines(r.ingredients) : r.key).map(dietLine);
   const steps = full ? lines(r.method) : [];
   document.getElementById("dlgBody").innerHTML = `
     <h3>${esc(gfText(r.title))}</h3>
