@@ -1031,7 +1031,7 @@ body.kidmode .vegplan{display:none!important}
         <label>Ingredients <span style="font-weight:400">(one per line)</span><textarea id="f-ing" placeholder="500g chicken thighs&#10;2 zucchini&#10;1 tbsp olive oil"></textarea></label>
         <label>Method <span style="font-weight:400">(one step per line)</span><textarea id="f-method" placeholder="Heat oven to 200°C&#10;Toss veg in oil…"></textarea></label>
         <label>Link <span style="font-weight:400">(optional, if it came from a website)</span><input id="f-url" type="url" placeholder="https://"></label>
-        <label>Gluten-free note<input id="f-gf" placeholder="e.g. use tamari instead of soy sauce"></label>
+        <label>Gluten-free note <span style="font-weight:400">(without one, the recipe is marked "check GF")</span><input id="f-gf" placeholder="e.g. use tamari instead of soy sauce"></label>
         <label class="check"><input type="checkbox" id="f-left"> Good for leftovers</label>
         <div class="row"><button class="btn" type="submit" id="addBtn">Add to library</button><span class="tip" id="addMsg"></span></div>
       </form>
@@ -1120,10 +1120,10 @@ function storageWorks(){
 
 const BUILTIN = [
   {id:"gai-yang",type:"dinner",title:"Thai grilled chicken (Gai Yang)",source:"RecipeTin Eats",url:"https://www.recipetineats.com/thai-grilled-chicken-gai-yang/",time:"Marinate + 30 min",left:true,key:["chicken thighs","garlic, coriander, lemongrass","fish sauce","jasmine rice","cucumber salad"],gf:"Check the fish sauce and any soy or oyster sauce is labelled gluten free, or use tamari."},
-  {id:"fish-cakes",type:"dinner",title:"Healthier Thai fish cakes",source:"Woolworths",url:"https://www.woolworths.com.au/shop/recipes/healthier-thai-fish-cakes",time:"35 min",left:false,key:["white fish fillets","red curry paste","green beans","kaffir lime","salad greens"],gf:"Listed as a gluten-free recipe. Check the curry paste label."},
+  {id:"fish-cakes",type:"dinner",title:"Healthier Thai fish cakes",source:"Woolworths",url:"https://www.woolworths.com.au/shop/recipes/healthier-thai-fish-cakes",time:"35 min",left:false,key:["white fish fillets","red curry paste (GF)","green beans","kaffir lime","salad greens"],gf:"Listed as a gluten-free recipe. Check the curry paste label."},
   {id:"beef-bean-rice",type:"dinner",title:"Spiced beef & green bean rice",source:"Woolworths",url:"https://www.woolworths.com.au/shop/recipes/healthier-spiced-beef-and-green-bean-rice",time:"30 min",left:true,key:["lean beef mince","green beans","brown rice","spices","fresh herbs"],gf:"Listed as gluten free. Use a GF stock if stock is called for."},
-  {id:"lentil-soup",type:"dinner",title:"Thai red lentil soup",source:"RecipeTin Eats",url:"https://www.recipetineats.com/thai-red-lentil-soup/",time:"35 min",left:true,key:["red lentils","coconut milk","red curry paste","carrot, onion","lime"],gf:"Naturally GF. Check curry paste and stock labels. Serve with GF bread or rice."},
-  {id:"jerk-chicken",type:"dinner",title:"Jerk chicken with pineapple salsa",source:"Woolworths",url:"https://www.woolworths.com.au/shop/recipes/jerk-chicken-with-pineapple-salsa",time:"40 min",left:true,key:["chicken","jerk seasoning","fresh pineapple","red onion, chilli","rice or salad"],gf:"Listed as gluten free. Check the jerk seasoning is GF."},
+  {id:"lentil-soup",type:"dinner",title:"Thai red lentil soup",source:"RecipeTin Eats",url:"https://www.recipetineats.com/thai-red-lentil-soup/",time:"35 min",left:true,key:["red lentils","coconut milk","red curry paste (GF)","carrot, onion","lime"],gf:"Naturally GF. Check curry paste and stock labels. Serve with GF bread or rice."},
+  {id:"jerk-chicken",type:"dinner",title:"Jerk chicken with pineapple salsa",source:"Woolworths",url:"https://www.woolworths.com.au/shop/recipes/jerk-chicken-with-pineapple-salsa",time:"40 min",left:true,key:["chicken","jerk seasoning (GF)","fresh pineapple","red onion, chilli","rice or salad"],gf:"Listed as gluten free. Check the jerk seasoning is GF."},
   {id:"roast-chicken",type:"dinner",title:"French roast chicken (Poulet Rôti)",source:"RecipeTin Eats",url:"https://www.recipetineats.com/poulet-roti-french-roast-chicken/",time:"1 hr 20",left:true,key:["whole chicken","butter, garlic, thyme","lemon","roast veg"],gf:"Naturally GF. If making gravy, thicken with cornflour, not plain flour."},
   {id:"meatball-zucchini",type:"dinner",title:"Moroccan spiral meatball zucchini bake",source:"RecipeTin Eats",url:"https://www.recipetineats.com/moroccan-spiral-meatball-zucchini-bake/",time:"1 hr",left:true,key:["beef or lamb mince","zucchini","Moroccan spices","tomato"],gf:"Tagged gluten free. Check breadcrumbs aren't used, or swap in GF crumbs."},
   {id:"cauli-nachos",type:"dinner",title:"Cauliflower nachos",source:"Woolworths",url:"https://www.woolworths.com.au/shop/recipes/healthier-cauliflower-nachos",time:"40 min",left:false,key:["cauliflower","black beans","tomato salsa","avocado","cheese"],gf:"Listed as gluten free. Check the taco seasoning label."},
@@ -1137,12 +1137,12 @@ const BUILTIN = [
   {id:"schnitzel",type:"dinner",title:"Healthier chicken schnitzel",source:"Woolworths",url:"https://www.woolworths.com.au/shop/recipedetail/11124/healthier-chicken-schnitzel",time:"35 min",left:false,key:["chicken breast","GF breadcrumbs","egg","salad or roast veg"],gf:"Listed as gluten free. Make sure the crumbs are GF, or use crushed GF corn flakes."},
   {id:"thai-beef-cups",type:"dinner",title:"Thai beef lettuce cups",source:"Woolworths",url:"https://www.woolworths.com.au/shop/recipedetail/8829/thai-beef-lettuce-cups",time:"25 min",left:false,key:["beef mince","lettuce cups","lime, chilli, herbs","rice"],gf:"Listed as gluten free. Check fish sauce and any soy sauce."},
   {id:"falafel-wraps",type:"dinner",title:"GF falafel wraps, chilli & lime dressing",source:"Woolworths",url:"https://www.woolworths.com.au/shop/recipedetail/10346/gluten-free-falafel-wraps-with-chilli-lime-dressing",time:"40 min",left:false,key:["chickpeas","herbs, spices","GF wraps","salad","yoghurt dressing"],gf:"Written as gluten free, including the wraps."},
-  {id:"green-noodle-curry",type:"dinner",title:"Green noodle curry",source:"Woolworths",url:"https://www.woolworths.com.au/shop/recipedetail/10569/green-noodle-curry",time:"30 min",left:true,key:["green curry paste","coconut milk","rice noodles","greens","chicken or tofu"],gf:"Listed as gluten free. Rice noodles are GF; check the curry paste."},
+  {id:"green-noodle-curry",type:"dinner",title:"Green noodle curry",source:"Woolworths",url:"https://www.woolworths.com.au/shop/recipedetail/10569/green-noodle-curry",time:"30 min",left:true,key:["green curry paste (GF)","coconut milk","rice noodles","greens","chicken or tofu"],gf:"Listed as gluten free. Rice noodles are GF; check the curry paste."},
   {id:"pork-chops",type:"dinner",title:"Baked pork chops",source:"Woolworths",url:"https://www.woolworths.com.au/shop/recipedetail/8748/baked-pork-chops",time:"35 min",left:false,key:["pork chops","herbs","roast veg or salad"],gf:"Listed as gluten free."},
   {id:"kaleslaw-chicken",type:"dinner",title:"Chicken & kaleslaw salad",source:"Woolworths",url:"https://www.woolworths.com.au/shop/recipedetail/10560/easy-chicken-kaleslaw-salad",time:"20 min",left:true,key:["chicken","kale, cabbage","carrot","dressing"],gf:"Listed as gluten free. Leftovers make a good school lunch."},
-  {id:"enchilada-traybake",type:"dinner",title:"Zucchini enchilada traybake",source:"Woolworths",url:"https://www.woolworths.com.au/shop/recipedetail/10386/zucchini-enchilada-tray-bake",time:"45 min",left:true,key:["zucchini","beans or mince","enchilada sauce","cheese"],gf:"Listed as gluten free. Check the enchilada sauce label."},
-  {id:"rice-paper-rolls",type:"lunch",title:"Lemongrass chicken rice paper rolls",source:"RecipeTin Eats",url:"https://www.recipetineats.com/lemongrass-chicken-rice-paper-rolls/",time:"40 min",left:false,key:["chicken","rice paper","vermicelli","lettuce, herbs","dipping sauce"],gf:"Rice paper and rice vermicelli are GF. Use tamari or GF hoisin in the sauce."},
-  {id:"zucchini-muffins",type:"snack",title:"Cheesy zucchini muffins",source:"RecipeTin Eats",url:"https://www.recipetineats.com/cheesy-zucchini-muffins/",time:"35 min",left:true,key:["zucchini","cheese","eggs","flour"],gf:"Tagged gluten free on the site. Confirm the flour used is a GF blend."}
+  {id:"enchilada-traybake",type:"dinner",title:"Zucchini enchilada traybake",source:"Woolworths",url:"https://www.woolworths.com.au/shop/recipedetail/10386/zucchini-enchilada-tray-bake",time:"45 min",left:true,key:["zucchini","beans or mince","enchilada sauce (GF)","cheese"],gf:"Listed as gluten free. Check the enchilada sauce label."},
+  {id:"rice-paper-rolls",type:"lunch",title:"Lemongrass chicken rice paper rolls",source:"RecipeTin Eats",url:"https://www.recipetineats.com/lemongrass-chicken-rice-paper-rolls/",time:"40 min",left:false,key:["chicken","rice paper","vermicelli","lettuce, herbs","dipping sauce (GF)"],gf:"Rice paper and rice vermicelli are GF. Use tamari or GF hoisin in the sauce."},
+  {id:"zucchini-muffins",type:"snack",title:"Cheesy zucchini muffins",source:"RecipeTin Eats",url:"https://www.recipetineats.com/cheesy-zucchini-muffins/",time:"35 min",left:true,key:["zucchini","cheese","eggs","GF plain flour"],gf:"Tagged gluten free on the site. Confirm the flour used is a GF blend."}
 ];
 
 /* Breakfast & lunch recipes, written for this app: full ingredients and method, serves 4 */
@@ -1157,9 +1157,9 @@ BUILTIN.push(
    method:["Toast the GF bread.","Mash the avocado with a squeeze of lemon, salt and pepper.","Warm the butter in a non-stick pan, add the spinach and stir for 1 minute until wilted. Tip onto a plate.","Whisk the eggs with a pinch of salt. Cook in the same pan over low heat, stirring gently, until just set (or poach or boil them if you prefer).","Spread the avo on the toast, top with spinach and eggs."],
    gf:"Toast the GF bread in a clean toaster or under the grill so it doesn't pick up crumbs from regular bread. Sweet potato rounds, sliced 1cm thick and toasted, also work."},
   {id:"bf-chia",type:"breakfast",title:"Overnight chia pudding",source:HH,time:"5 min + overnight",serves:4,
-   ingredients:["1/2 cup chia seeds","2 cups milk (dairy, oat or coconut)","1/2 cup Greek yoghurt","2 tbsp honey or maple syrup","1 tsp vanilla extract","1 mango or 2 passionfruit, to serve"],
+   ingredients:["1/2 cup chia seeds","2 cups milk (dairy or coconut)","1/2 cup Greek yoghurt","2 tbsp honey or maple syrup","1 tsp vanilla extract","1 mango or 2 passionfruit, to serve"],
    method:["Whisk the chia, milk, yoghurt, honey and vanilla in a bowl or jug.","Leave for 5 minutes, then whisk again so the seeds don't clump.","Divide between four jars, cover and refrigerate overnight (at least 4 hours).","Top with chopped mango or passionfruit pulp in the morning. Keeps 3 days in the fridge."],
-   gf:"Naturally gluten free."},
+   gf:"Naturally gluten free with dairy or coconut milk. Oat milk, and some soy milks (barley malt), are not gluten free."},
   {id:"bf-omelette",type:"breakfast",title:"Veggie omelette",source:HH,time:"15 min",serves:2,
    ingredients:["4 eggs","2 tbsp milk","1/2 zucchini, grated","1/2 red capsicum, diced","6 cherry tomatoes, halved","40g feta, crumbled","1 tsp olive oil","Salt and pepper"],
    method:["Whisk the eggs and milk with a pinch of salt and pepper.","Heat the oil in a non-stick frying pan over medium heat. Cook the zucchini and capsicum for 3 minutes.","Pour in the egg and tilt the pan to spread it. Cook for 2–3 minutes, lifting the edges so the runny egg flows underneath.","Scatter over the tomatoes and feta, fold in half and slide onto a plate. Make a second batch for 4."],
@@ -1193,15 +1193,15 @@ BUILTIN.push(
 /* Vegetarian and pescatarian dinners, written for this app: gluten free, serves 4 */
 BUILTIN.push(
   {id:"v-chickpea-curry",type:"dinner",diet:"veg",title:"Chickpea, spinach & coconut curry",source:HH,time:"30 min",serves:4,left:true,
-   ingredients:["1 tbsp olive oil","1 brown onion, diced","3 cloves garlic, crushed","1 tbsp grated ginger","2 tbsp mild curry powder","2 x 400g tins chickpeas, drained","400g tin crushed tomatoes","400ml tin coconut milk","2 big handfuls baby spinach","1 lime","Jasmine rice, to serve"],
+   ingredients:["1 tbsp olive oil","1 brown onion, diced","3 cloves garlic, crushed","1 tbsp grated ginger","2 tbsp mild curry powder (GF)","2 x 400g tins chickpeas, drained","400g tin crushed tomatoes","400ml tin coconut milk","2 big handfuls baby spinach","1 lime","Jasmine rice, to serve"],
    method:["Heat the oil in a large pan over medium heat. Cook the onion for 5 minutes until soft.","Add the garlic, ginger and curry powder and stir for 1 minute until fragrant.","Add the chickpeas, tomatoes and coconut milk. Simmer for 15 minutes, stirring now and then.","Stir through the spinach until wilted, then squeeze in the lime juice and season with salt.","Serve with rice. Keeps 4 days in the fridge and freezes well."],
    gf:"Naturally gluten free. Check the curry powder is labelled GF."},
   {id:"v-bean-tacos",type:"dinner",diet:"veg",title:"Black bean & sweet potato tacos",source:HH,time:"35 min",serves:4,
-   ingredients:["2 sweet potatoes, cut into 1.5cm cubes","2 tbsp olive oil","1 sachet taco seasoning","2 x 400g tins black beans, drained and rinsed","12 small corn tortillas","1 avocado, sliced","1 cup grated tasty cheese","2 cups coleslaw mix","1 lime","Greek yoghurt, to serve"],
+   ingredients:["2 sweet potatoes, cut into 1.5cm cubes","2 tbsp olive oil","1 sachet taco seasoning (GF)","2 x 400g tins black beans, drained and rinsed","12 small corn tortillas (GF)","1 avocado, sliced","1 cup grated tasty cheese","2 cups coleslaw mix","1 lime","Greek yoghurt, to serve"],
    method:["Heat the oven to 200°C. Toss the sweet potato with half the oil and half the taco seasoning. Roast 25 minutes until golden.","Warm the beans in a pan with the rest of the seasoning and a splash of water. Mash a few with a fork.","Toss the coleslaw with a squeeze of lime and a pinch of salt.","Warm the tortillas in a dry pan or wrapped in foil in the oven.","Fill the tortillas with beans, sweet potato, slaw, avocado, cheese and a spoon of yoghurt."],
    gf:"Corn tortillas and the taco seasoning must be labelled gluten free."},
   {id:"v-lentil-pie",type:"dinner",diet:"veg",title:"Mushroom & lentil cottage pie, sweet potato top",source:HH,time:"1 hr",serves:6,left:true,
-   ingredients:["1 tbsp olive oil","1 brown onion, diced","2 carrots, diced","2 celery sticks, diced","500g mushrooms, chopped","2 cloves garlic, crushed","2 x 400g tins brown lentils, drained","400g tin crushed tomatoes","1 cup vegetable stock","1 tsp dried thyme","3 sweet potatoes, peeled and chopped","2 tbsp butter","1/2 cup grated cheese"],
+   ingredients:["1 tbsp olive oil","1 brown onion, diced","2 carrots, diced","2 celery sticks, diced","500g mushrooms, chopped","2 cloves garlic, crushed","2 x 400g tins brown lentils, drained","400g tin crushed tomatoes","1 cup vegetable stock (GF)","1 tsp dried thyme","3 sweet potatoes, peeled and chopped","2 tbsp butter","1/2 cup grated cheese"],
    method:["Boil the sweet potato for 15 minutes until soft. Drain and mash with the butter and a pinch of salt.","Heat the oven to 200°C. Cook the onion, carrot and celery in the oil for 8 minutes.","Add the mushrooms and garlic and cook until the mushrooms are soft and browned.","Stir in the lentils, tomatoes, stock and thyme. Simmer 10 minutes until thick.","Spoon into a baking dish, top with the mash and cheese, and bake 20 minutes until golden. Freezes well in portions."],
    gf:"Use a vegetable stock labelled gluten free."},
   {id:"v-fried-rice",type:"dinner",diet:"veg",title:"Veggie fried rice with egg",source:HH,time:"25 min",serves:4,
@@ -1209,7 +1209,7 @@ BUILTIN.push(
    method:["Heat half the oil in a large frying pan or wok. Pour in the egg, scramble until just set, then tip onto a plate.","Add the rest of the oil and cook the garlic, carrot and capsicum for 3 minutes.","Add the peas and the rice. Stir-fry over high heat for 5 minutes, breaking up any clumps.","Stir in the tamari and the egg. Taste and add more tamari if you like."],
    gf:"Use tamari, or a soy sauce labelled gluten free."},
   {id:"v-tofu-stirfry",type:"dinner",diet:"veg",title:"Crispy tofu & veg stir-fry with rice noodles",source:HH,time:"30 min",serves:4,
-   ingredients:["2 x 300g blocks firm tofu, cubed","2 tbsp cornflour","2 tbsp oil","375g rice noodles","1 red capsicum, sliced","300g green beans, trimmed","2 cloves garlic, crushed","3 tbsp tamari","1 tbsp honey","1 lime"],
+   ingredients:["2 x 300g blocks firm tofu, cubed","2 tbsp cornflour (GF)","2 tbsp oil","375g rice noodles","1 red capsicum, sliced","300g green beans, trimmed","2 cloves garlic, crushed","3 tbsp tamari","1 tbsp honey","1 lime"],
    method:["Pat the tofu dry and toss with the cornflour. Fry in the oil over medium-high heat until crisp on all sides. Set aside.","Soak or cook the rice noodles as the packet says, then drain.","In the same pan, stir-fry the capsicum, beans and garlic for 3–4 minutes.","Add the noodles, tofu, tamari, honey and a squeeze of lime. Toss until hot."],
    gf:"Check the cornflour is maize (labelled GF) and use tamari."},
   {id:"v-pumpkin-quinoa",type:"dinner",diet:"veg",title:"Roast pumpkin, feta & quinoa salad",source:HH,time:"40 min",serves:4,left:true,
@@ -1229,7 +1229,7 @@ BUILTIN.push(
    method:["Cook the rice.","Mix the tamari and honey. Brush half over the salmon.","Cook the salmon skin-side down in a hot pan for 4 minutes, turn and cook 2–3 minutes more, brushing with the rest of the glaze.","Fill bowls with rice, cucumber, avocado and slaw, top with salmon, a squeeze of lime and sesame seeds."],
    gf:"Use tamari, or a soy sauce labelled gluten free."},
   {id:"p-fish-tacos",type:"dinner",diet:"fish",title:"Crispy fish tacos with lime slaw",source:HH,time:"30 min",serves:4,
-   ingredients:["600g white fish fillets, cut into strips","1 egg, beaten","1 cup gluten-free breadcrumbs","2 tbsp oil","12 small corn tortillas","3 cups coleslaw mix","2 limes","1 avocado, sliced","1/2 cup Greek yoghurt"],
+   ingredients:["600g white fish fillets, cut into strips","1 egg, beaten","1 cup gluten-free breadcrumbs","2 tbsp oil","12 small corn tortillas (GF)","3 cups coleslaw mix","2 limes","1 avocado, sliced","1/2 cup Greek yoghurt"],
    method:["Dip the fish in egg, then in the crumbs.","Fry in the oil over medium heat for 2–3 minutes each side until golden and cooked through.","Toss the slaw with the juice of 1 lime and a pinch of salt. Mix the yoghurt with a squeeze of lime.","Warm the tortillas and fill with fish, slaw, avocado and the lime yoghurt."],
    gf:"Use gluten-free breadcrumbs and corn tortillas labelled GF."},
   {id:"p-tuna-patties",type:"dinner",diet:"fish",title:"Tuna & sweet potato patties with salad",source:HH,time:"35 min",serves:4,left:true,
@@ -1463,9 +1463,9 @@ const PRODUCTS = {
   blackBeans:["Black beans","400g tin",1.60,"pantry"], enchilada:["Enchilada sauce (GF)","jar",4.00,"pantry"],
   hummus:["Hummus","200g",4.00,"dairy"],
   jasmine:["Jasmine rice","1kg",4.00,"pantry",1], brownRice:["Brown rice","1kg",4.00,"pantry",1], arborio:["Arborio rice","1kg",4.50,"pantry",1],
-  redCurry:["Red curry paste","jar",4.00,"pantry",1], greenCurry:["Green curry paste","jar",4.00,"pantry",1],
+  redCurry:["Red curry paste (GF)","jar",4.00,"pantry",1], greenCurry:["Green curry paste (GF)","jar",4.00,"pantry",1],
   fishSauce:["Fish sauce (GF)","bottle",4.50,"pantry",1], jerk:["Jerk seasoning (GF)","jar",3.00,"pantry",1],
-  taco:["Taco seasoning (GF)","sachet",2.50,"pantry",1], moroccan:["Moroccan spice mix","jar",4.00,"pantry",1],
+  taco:["Taco seasoning (GF)","sachet",2.50,"pantry",1], moroccan:["Moroccan spice mix (GF)","jar",4.00,"pantry",1],
   peanutButter:["Peanut butter","375g",4.50,"pantry",1], peas:["Frozen peas","1kg",3.50,"pantry",1],
   zucchini:["Zucchini","each",1.30,"produce"], capsicum:["Red capsicum","each",1.90,"produce"],
   cauliflower:["Cauliflower","whole",5.00,"produce"], sweetPotato:["Sweet potato","each, ~500g",2.00,"produce"],
@@ -1549,7 +1549,8 @@ const REGULAR = {
   gfCrumbs:["Breadcrumbs","500g",2.50,"pantry"], gfMuesli:["Muesli","750g",5.00,"pantry"], gfStock:["Stock","1L",2.50,"pantry"],
   riceNoodles:["Rice noodles","375g",3.00,"pantry"], ricePaper:["Rice paper sheets","pack",3.00,"pantry"], riceCakes:["Corn thins or rice cakes","pack",3.00,"pantry"],
   fishSauce:["Fish sauce","bottle",3.50,"pantry",1], jerk:["Jerk seasoning","jar",3.00,"pantry",1], taco:["Taco seasoning","sachet",1.50,"pantry",1], enchilada:["Enchilada sauce","jar",3.50,"pantry"],
-  cornTortillas:["Corn tortillas","12 pack",4.50,"bakery"], tamari:["Soy sauce","250ml",3.00,"pantry",1], curryPowder:["Mild curry powder","jar",3.00,"pantry",1]
+  cornTortillas:["Corn tortillas","12 pack",4.50,"bakery"], tamari:["Soy sauce","250ml",3.00,"pantry",1], curryPowder:["Mild curry powder","jar",3.00,"pantry",1],
+  redCurry:["Red curry paste","jar",4.00,"pantry",1], greenCurry:["Green curry paste","jar",4.00,"pantry",1], moroccan:["Moroccan spice mix","jar",4.00,"pantry",1]
 };
 // Nut-free swaps, used when Nut free is on
 const NUT_FREE_SWAP = {peanutButter:["Sunflower seed spread (nut-free)","250g",6.00,"pantry",1]};
@@ -2299,13 +2300,15 @@ document.addEventListener("click", async e => {
   }
 });
 
+// Our own recipes only count as gluten free once someone has filled in the gluten-free note
+const gfChip = r => !diet.gf ? "" : r.ours && !String(r.gf || "").trim() ? '<span class="chip duechip">check GF</span>' : '<span class="chip gf">GF</span>';
 function card(r){
   return `<article class="card">
     <h3>${esc(gfText(r.title))}</h3>
     <div class="meta">
       <span class="chip">${esc(r.type)}</span>
       ${r.time?`<span>${esc(r.time)}</span>`:""}
-      ${diet.gf?'<span class="chip gf">GF</span>':""}${diet.nutFree?'<span class="chip okchip">nut free</span>':""}${r.diet==="veg"?'<span class="chip okchip">vegetarian</span>':r.diet==="fish"?'<span class="chip frz">pescatarian</span>':""}
+      ${gfChip(r)}${diet.nutFree?'<span class="chip okchip">nut free</span>':""}${r.diet==="veg"?'<span class="chip okchip">vegetarian</span>':r.diet==="fish"?'<span class="chip frz">pescatarian</span>':""}
       ${perServe(r)!=null?`<span class="cost">${money(perServe(r))}/serve</span>`:""}
       ${r.ours?'<span class="chip ours">Ours</span>':`<span>${esc(r.source)}</span>`}
     </div>
@@ -2346,6 +2349,7 @@ function openRecipe(id){
     <div class="meta"><span class="chip">${esc(r.type)}</span>${r.time?`<span>${esc(r.time)}</span>`:""}${r.ours?'<span class="chip ours">Ours</span>':`<span>from ${esc(r.source)}</span>`}${r.left?'<span class="chip">leftover-friendly</span>':""}</div>
     ${diet.nutFree && recipeHasNuts(r) ? `<div class="gfnote nutnote"><strong>Contains nuts.</strong> Nut free is on, so this recipe is left out of plans and ideas.</div>` : ""}
     ${r.gf && diet.gf?`<div class="gfnote"><strong>Gluten free:</strong> ${esc(r.gf)}</div>`:""}
+    ${r.ours && !r.gf && diet.gf?`<div class="gfnote"><strong>Not checked for gluten.</strong> This is one of our own recipes with no gluten-free note, so check each ingredient.</div>`:""}
     ${diet.meat && VEG_NOTES[r.id] ? `<div class="gfnote"><strong>${diet.meat === "veg" ? "Vegetarian" : "Pescatarian"}:</strong> ${esc(VEG_NOTES[r.id])}</div>` : ""}
     ${ing.length?`<div><div class="mlab">${full?"Ingredients":"Key ingredients"}${r.serves?` · serves ${r.serves}`:""}</div><ul>${ing.map(x=>`<li>${esc(gfText(x))}</li>`).join("")}</ul></div>`:""}
     ${steps.length?`<div><div class="mlab">Method</div><ol>${steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>`:""}

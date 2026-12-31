@@ -11,8 +11,8 @@ const LB_IDEAS = {
     "Corn thins with avocado & cheese", "Cold chicken drumstick", "Mini quiches (sweet potato crust)", "Leftover dinner"],
   fruit: ["Apple slices", "Mandarin", "Banana", "Grapes", "Strawberries", "Watermelon cubes", "Pear", "Carrot sticks", "Cucumber sticks", "Cherry tomatoes",
     "Snow peas", "Capsicum strips", "Mango cheeks", "Blueberries", "Kiwi fruit"],
-  snack: ["Yoghurt pouch", "Cheese stick", "Popcorn", "Boiled egg", "GF rice crackers", "Hummus & veg sticks", "Cheesy zucchini muffins", "Seed & oat bliss balls (nut-free)",
-    "Plain corn chips", "Dried apricots", "Roasted chickpeas", "Cheese cubes", "Seaweed snacks", "GF banana bread", "Peanut butter on rice cakes", "Trail mix with nuts"],
+  snack: ["Yoghurt pouch", "Cheese stick", "Popcorn", "Boiled egg", "GF rice crackers", "Hummus & veg sticks", "Cheesy zucchini muffins", "Seed & coconut bliss balls (nut-free)",
+    "Plain corn chips", "Dried apricots", "Roasted chickpeas", "Cheese cubes", "GF seaweed snacks", "GF banana bread", "Peanut butter on rice cakes", "Trail mix with nuts"],
   extra: ["Water bottle", "Small milk", "Fruit purée pouch", "GF nut-free muesli bar", "Cold water and an ice brick"]
 };
 // Nut checks (hasNuts) and the family's diet (diet.gf, diet.nutFree) come from the main app
