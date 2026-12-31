@@ -74,6 +74,12 @@ function nutSafeDinner(id: string, rot: number, i: number, docs: Docs, diet: { n
   return cands.length ? cands[(rot * 5 + i) % cands.length] : id;
 }
 
+// The freezer meals for this diet: ones that don't fit are replaced by other leftover-friendly dinners (same rule as the app)
+function freezerMeals(docs: Docs, diet: { nutFree: boolean; meat: string }) {
+  const more = (PLAN.FREEZER_MORE as string[]).filter(x => fitsDiet(x, docs, diet));
+  return (PLAN.FREEZER as string[]).map(x => fitsDiet(x, docs, diet) ? x : more.shift()).filter((x): x is string => !!x);
+}
+
 // ----- Tonight's dinner: the same rules as the app's 4-week plan and roster -----
 // deno-lint-ignore no-explicit-any
 function rosterSegments(c: any): [string, number][] | null {
@@ -91,16 +97,17 @@ function dinnerFor(t: number, docs: Docs): string | null {
   if (segs && start != null) { let i = Math.floor((t - start) / DAY); i = ((i % cycle) + cycle) % cycle; for (const [s, n] of segs) { if (i < n) { st = s; break; } i -= n; } }
   const w = Math.floor((t - PLAN_START) / (7 * DAY)); const rot = ((w % 4) + 4) % 4; const i = dowOf(t); const k = DOW[i];
   const swaps = (docs["plan/rotation"] || {}).dinners || {};
+  const diet = dietOf(docs);
+  const known = (x?: string) => !!x && (x in PLAN.titles || !!docs[`recipes/${x}`]); // false for one of the family's recipes that has been deleted
   let id: string | null = null;
   if (st === "away" && segs && start != null) {
     const n = Math.floor((t - start) / DAY); const freezerFrom = start + segs[0][1] * DAY;
-    const list: string[] = t >= freezerFrom ? PLAN.FREEZER : PLAN.EASY; id = list[((n % list.length) + list.length) % list.length];
-  } else if (i < 5) id = swaps[`w${rot + 1}-${k}`] || (PLAN.ROTATION as Record<string, string>[])[rot][k];
-  const diet = dietOf(docs);
+    const list: string[] = t >= freezerFrom ? freezerMeals(docs, diet) : PLAN.EASY; id = list[((n % list.length) + list.length) % list.length];
+  } else if (i < 5) { const sw = swaps[`w${rot + 1}-${k}`]; id = known(sw) ? sw : (PLAN.ROTATION as Record<string, string>[])[rot][k]; }
   if (id) id = nutSafeDinner(id, rot, i, docs, diet);
   // A dinner swapped for just this day (from the app's Swap dinner button)
   const dayId = (docs[`plandays/${dkey(t)}`] || {}).dinner;
-  if (dayId && fitsDiet(dayId, docs, diet)) id = dayId;
+  if (known(dayId) && fitsDiet(dayId, docs, diet)) id = dayId;
   if (!id) return "leftovers";
   const title = (PLAN.titles as Record<string, string>)[id] || (docs[`recipes/${id}`] || {}).title || null;
   return title ? gfText(title, diet.gf) : null;
@@ -173,7 +180,7 @@ function buildReminder(docs: Docs, sub: any, role: string, t: number): string[] 
 async function loadDocs(householdId: string) {
   const out: Docs = {}; const size = 1000;
   for (let from = 0; ; from += size) {
-    const { data, error } = await sb.from("docs").select("path,data").eq("household_id", householdId).range(from, from + size - 1);
+    const { data, error } = await sb.from("docs").select("path,data").eq("household_id", householdId).order("path").range(from, from + size - 1);
     if (error) throw error;
     (data || []).forEach((r: { path: string; data: unknown }) => out[r.path] = r.data);
     if (!data || data.length < size) break;
