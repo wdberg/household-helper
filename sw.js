@@ -3,7 +3,7 @@
    of the app is fetched fresh from the site when there is a connection, and the
    saved copy is used only when offline. No version bump is needed when you
    publish a change. */
-const VERSION = "household-helper-v19";
+const VERSION = "household-helper-v20";
 const SHELL = ["./", "index.html", "family.js", "account.js", "pantry.js", "lunchbox.js", "cook.js", "reminders.js", "stepshop.js", "prep.js", "planday.js", "theme.js", "vendor/supabase.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon-32.png"];
 const RUNTIME = "hh-runtime-v1";
 
@@ -13,9 +13,10 @@ self.addEventListener("install", e => {
     .then(c => c.addAll(SHELL.map(u => new Request(u, {cache: "reload"}))))
     .then(() => self.skipWaiting()));
 });
+// Other apps share this address, so only clear old copies of this one
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== RUNTIME).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => /^(household-helper|hh)-/.test(k) && k !== VERSION && k !== RUNTIME).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
