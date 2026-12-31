@@ -16,7 +16,7 @@ const words = t => String(t || "").toLowerCase().replace(/\(.*?\)/g, " ").replac
 function recipeIngredients(r){
   if (USES[r.id]) return Object.keys(USES[r.id]).map(id => PRODUCTS[id][0]);
   const lines = Array.isArray(r.ingredients) ? r.ingredients : String(r.ingredients || "").split("\n");
-  const list = lines.map(x => x.trim()).filter(Boolean);
+  const list = lines.map(x => x.trim()).filter(Boolean).map(dietLine);
   return list.length ? list : (r.key || []);
 }
 // Words that make a different ingredient: "coconut milk" isn't milk, "rice noodles" aren't rice

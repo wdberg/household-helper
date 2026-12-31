@@ -3,7 +3,8 @@
    Each has its recipe and a Swap button. One tap adds the ingredients to the shopping list, and the prep day
    shows on This week. Loaded after stepshop.js; uses all, byId, nutOk, gfText, IDEAS, USES, PRODUCTS, addShop and friends. */
 
-let prepCfg = {on: true, day: "sun", meals: 3, snack: true};
+const PREP_DEFAULT = {on: true, day: "sun", meals: 3, snack: true};
+let prepCfg = {...PREP_DEFAULT};
 let prepPlans = {}; // {"2026-12-07": {meals: [id, id, id], snack: [name, id], done: {...}}} keyed by the Monday of the week it feeds
 let prepWeekOff = null, prepMsgText = "";
 
@@ -37,7 +38,9 @@ function prepPlanFor(mon){
     // suggestion: step through the list, skipping ones already chosen
     for (let j = 0; j < meals.length; j++){ const r = meals[(((wk * 3 + i + j) % meals.length) + meals.length) % meals.length]; if (r && !out.includes(r.id)){ out.push(r.id); break; } }
   }
-  let snack = saved.snack && (!saved.snack[1] || (byId(saved.snack[1]) && nutOk(byId(saved.snack[1])))) ? saved.snack : null;
+  // A saved snack must still fit Our diet: check the recipe, or the idea with its note ("Bliss balls" can have almond meal)
+  const snackOk = ([name, id]) => { const idea = IDEAS.snack.find(x => x[0] === name); return id ? byId(id) && nutOk(byId(id)) : !idea || ideaOk(idea); };
+  let snack = saved.snack && snackOk(saved.snack) ? saved.snack : null;
   if (!snack && snacks.length) snack = snacks[((wk % snacks.length) + snacks.length) % snacks.length];
   return {meals: out, snack: prepCfg.snack ? snack : null, done: saved.done || {}, saved: !!prepPlans[dkey(mon)]};
 }
@@ -58,7 +61,7 @@ function renderPrep(){
     return `<article class="prepcard${done ? " done" : ""}">
       <div class="pc-top"><span class="mlab">${kind === "snack" ? "Snack" : `Meal ${idx + 1}`}</span>${r && r.time ? `<span class="tip">${esc(r.time)}</span>` : ""}</div>
       <b>${esc(gfText(title))}</b>
-      <div class="pc-tags">${r && r.left && kind !== "snack" ? '<span class="chip">keeps for leftovers</span>' : ""}${r && FREEZER.includes(r.id) ? '<span class="chip frz">freezes well</span>' : ""}</div>
+      <div class="pc-tags">${r && r.left && kind !== "snack" ? '<span class="chip">keeps for leftovers</span>' : ""}${r && FREEZER.includes(r.id) ? '<span class="chip frz">freezes well</span>' : ""}${r ? "" : dietFlag(title)}</div>
       <div class="row">
         ${r ? `<button class="linkbtn" data-open="${esc(r.id)}">Recipe</button>` : ""}
         <button class="swapbtn prepedit" data-prepswap="${kind}" data-idx="${idx}">⇄ Swap</button>
@@ -138,7 +141,7 @@ document.addEventListener("click", async e => {
     const shopWeek = dkey(mondayOf(prepDayFor(mon))); // you shop before the prep day
     const have = new Set(shopItems.filter(x => x.week === shopWeek).map(x => x.name.toLowerCase()));
     const lines = [];
-    const ingOf = r => USES[r.id] ? Object.keys(USES[r.id]).map(p => PRODUCTS[p][0]) : (Array.isArray(r.ingredients) ? r.ingredients : String(r.ingredients || "").split("\n")).map(x => x.trim()).filter(Boolean);
+    const ingOf = r => USES[r.id] ? Object.keys(USES[r.id]).map(p => PRODUCTS[p][0]) : (Array.isArray(r.ingredients) ? r.ingredients : String(r.ingredients || "").split("\n")).map(x => x.trim()).filter(Boolean).map(dietLine);
     plan.meals.forEach(id => { const r = byId(id); if (r) ingOf(r).forEach(x => lines.push(`${gfText(x)} (prep: ${gfText(r.title)})`)); });
     if (plan.snack){ const r = plan.snack[1] && byId(plan.snack[1]); (r ? ingOf(r) : [plan.snack[0]]).forEach(x => lines.push(`${gfText(x)} (prep snack)`)); }
     const add = [...new Set(lines)].filter(x => !have.has(x.toLowerCase()));
@@ -165,7 +168,8 @@ document.addEventListener("submit", async e => {
 
 (() => {
   renderPrep();
+  document.addEventListener("hh-newday", e => { if (e.detail.weeks) prepWeekOff = null; renderPrep(); });
   if (!db) return;
-  db.doc("settings/prep").onSnapshot(s => { if (s.exists) prepCfg = {on: true, day: "sun", meals: 3, snack: true, ...s.data()}; renderPrep(); if (typeof renderWeek === "function") renderWeek(); });
+  db.doc("settings/prep").onSnapshot(s => { prepCfg = {...PREP_DEFAULT, ...(s.exists ? s.data() : {})}; renderPrep(); if (typeof renderWeek === "function") renderWeek(); });
   db.collection("prep").onSnapshot(s => { prepPlans = {}; s.docs.forEach(x => prepPlans[x.id] = x.data()); renderPrep(); if (typeof renderWeek === "function") renderWeek(); });
 })();
