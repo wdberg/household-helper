@@ -67,6 +67,9 @@ const freqText = c => {
 };
 const ordinal = n => n + (n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th");
 
+// Fortnightly chores count weeks from their start date, so start on the first chosen day: "Mondays, starting this Thursday" means this coming Monday
+const firstDue = (start, days) => { for (let i = 0; i < 7; i++) if (days.includes(dowOf(start + i * DAY_MS))) return start + i * DAY_MS; return start; };
+
 /* Common chores to choose from, grouped by area. Days: 0 = Monday … 6 = Sunday. who: "" anyone, "rotate" take turns */
 const WEEKDAYS = [0, 1, 2, 3, 4];
 const COMMON_CHORES = [
@@ -244,9 +247,10 @@ function renderShopLists(){
   const wk = shopWeekKey();
   const items = shopItems.filter(x => x.week === wk);
   const lists = [...people.map(p => ({id: p.id, p})), {id: "all", p: null}];
+  const listOf = x => person(x.person) ? x.person : "all"; // someone taken off the family list: their items move to Everyone
   document.getElementById("calShopCount").textContent = items.length ? `${items.filter(x => !x.done).length} to buy` : "";
   document.getElementById("calShop").innerHTML = lists.map(({id, p}) => {
-    const mine = items.filter(x => (x.person || "all") === id).sort((a, b) => (a.done - b.done) || (a.created - b.created));
+    const mine = items.filter(x => listOf(x) === id).sort((a, b) => (a.done - b.done) || (a.created - b.created));
     return `<div class="slist"><h4>${p ? pchip(p) : '<span class="pchip none">Everyone</span>'}</h4>
       <ul class="clist">${mine.map(x => `<li class="${x.done ? "done" : ""}"><label><input type="checkbox" data-shopdone="${esc(x.id)}"${x.done ? " checked" : ""}><span class="cn">${esc(x.name)}</span></label><button class="xbtn" data-shopdel="${esc(x.id)}" aria-label="Remove ${esc(x.name)}">✕</button></li>`).join("") || '<li class="tip">Nothing yet</li>'}</ul>
       <form data-shopadd="${esc(id)}"><input name="item" maxlength="80" placeholder="Add an item" aria-label="Add to ${esc(p ? p.name : "everyone")}'s list" required><button class="btn sm" type="submit">Add</button></form></div>`;
@@ -276,7 +280,7 @@ async function addMealToList(name, id, day){
   return {added: add.length, total: items.length, label, wk};
 }
 async function addToMyList(recipeId){ return (await addMealToList("", recipeId)).added; }
-const addMealBtn = (name, id, day, cls = "swapbtn addmeal") => `<button class="${cls}" data-addmeal="1" data-name="${esc(name || "")}" data-id="${esc(id || "")}"${day != null ? ` data-day="${dkey(day)}"` : ""} aria-label="Add ${esc(gfText(name || (byId(id) || {}).title || "meal"))} to the shopping list">+ Shopping list</button>`;
+const addMealBtn = (name, id, day, cls = "swapbtn addmeal") => !id && /leftovers/i.test(name || "") ? "" : `<button class="${cls}" data-addmeal="1" data-name="${esc(name || "")}" data-id="${esc(id || "")}"${day != null ? ` data-day="${dkey(day)}"` : ""} aria-label="Add ${esc(gfText(name || (byId(id) || {}).title || "meal"))} to the shopping list">+ Shopping list</button>`;
 
 /* Family lists also appear in the online order list */
 const familyShopForWeek = start => shopItems.filter(x => x.week === dkey(start) && !x.done);
@@ -437,7 +441,8 @@ document.addEventListener("click", async e => {
     b.disabled = true; const base = Date.now();
     for (const [i, c] of picked.entries()){
       const who = whoAll === "suggested" ? c.who : whoAll;
-      await db.collection("chores").add({name: c.name, freq: c.freq, days: c.days, who, start: dkey(thisMonday()), created: base + i});
+      const start = c.freq === "fortnightly" ? firstDue(todayUTC, c.days) : thisMonday();
+      await db.collection("chores").add({name: c.name, freq: c.freq, days: c.days, who, start: dkey(start), created: base + i});
     }
     b.disabled = false;
     msg.textContent = `Added ${picked.length} chore${picked.length > 1 ? "s" : ""}. They're on the calendar now; edit any of them in the list below.`;
@@ -503,8 +508,11 @@ document.addEventListener("submit", async e => {
     const data = {name: document.getElementById("ch-name").value.trim(), who: document.getElementById("ch-who").value, freq, days,
       start: freq === "weekly" ? dkey(thisMonday()) : freq === "fortnightly" ? (fromKey(start) != null ? start : dkey(thisMonday())) : start};
     if (!data.name){ msg.textContent = "Give the chore a name."; return; }
+    const old = chores.find(c => c.id === id) || {};
+    // Leave the fortnight alone when only the name or person was edited
+    if (freq === "fortnightly" && !(old.freq === freq && old.start === data.start && String(old.days) === String(days))) data.start = dkey(firstDue(fromKey(data.start), days));
     try{
-      if (id){ const old = chores.find(c => c.id === id) || {}; await db.collection("chores").doc(id).set({...old, ...data, id: undefined, created: old.created || Date.now()}); msg.textContent = `Saved "${data.name}".`; }
+      if (id){ await db.collection("chores").doc(id).set({...old, ...data, id: undefined, created: old.created || Date.now()}); msg.textContent = `Saved "${data.name}".`; }
       else { await db.collection("chores").add({...data, created: Date.now()}); msg.textContent = `Added "${data.name}". It's on the calendar.`; }
       resetChoreForm();
     }catch{ msg.textContent = "Couldn't save. The phone's storage may be full."; }

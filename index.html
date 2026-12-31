@@ -1398,7 +1398,8 @@ function dayPlan(w, i){
     else { out.mode="easy"; out.dinner = nutSafeDinner(EASY[((n%EASY.length)+EASY.length)%EASY.length], rot, i); }
     out.lunch = "Dinner leftovers or a GF wrap with hummus & salad"; out.lunchId = "ln-wrap";
   } else if (i < 5){
-    out.mode="cook"; out.dinner = nutSafeDinner(swaps[`w${rot+1}-${k}`] || ROTATION[rot][k], rot, i);
+    const sw = swaps[`w${rot+1}-${k}`]; // may point at one of our recipes that has since been deleted
+    out.mode="cook"; out.dinner = nutSafeDinner(sw && byId(sw) ? sw : ROTATION[rot][k], rot, i);
   } else {
     out.mode="leftovers";
   }
@@ -1433,7 +1434,7 @@ function renderWeek(){
 
   document.getElementById("days").innerHTML = days.map((d,i) => {
     const name = DAYS[i][1];
-    const r = d.dinner ? (byId(d.dinner) || byId(ROTATION[d.rot][d.k])) : null;
+    const r = d.dinner ? byId(d.dinner) : null;
     const nextAway = d.st==="home" ? nextAwayStart(d.t) : null;
     const batch = d.st==="home" && d.k==="sun" && nextAway && nextAway - d.t <= 3*DAY_MS;
     const cls = d.st==="away" ? "day away" : (d.mode==="leftovers" ? "day weekend" : "day");
@@ -1709,7 +1710,8 @@ function weekBasket(w, withNeeds){
   let homeCost = 0;
   if (withNeeds) needLines().forEach(nl => {
     const same = lines.find(l => l.id === nl.id);
-    if (same){ same.packs += nl.packs; same.total = same.packs*same.unit; same.for.push("your list"); }
+    // Something you asked for goes on the list itself, not under "buy only if you've run out"
+    if (same){ same.packs = nl.packs + (same.keep ? 0 : same.packs); same.keep = false; same.total = same.packs*same.unit; same.for.push("your list"); }
     else lines.push(nl);
     if (nl.aisle === "home") homeCost += nl.total;
   });
@@ -2434,7 +2436,12 @@ document.addEventListener("click", async e => {
   if (t.id === "closeDlg") document.getElementById("dlg").close();
   if (t.id === "delBtn"){
     if (t.dataset.confirm !== "1"){ t.dataset.confirm="1"; t.textContent="Tap again to delete"; return; }
-    try{ await db.collection("recipes").doc(t.dataset.id).delete(); document.getElementById("dlg").close(); }
+    try{
+      const id = t.dataset.id; await db.collection("recipes").doc(id).delete(); document.getElementById("dlg").close();
+      // Take it off the plan too, so reminders don't look for it
+      const left = Object.fromEntries(Object.entries(swaps).filter(([, v]) => v !== id));
+      if (Object.keys(left).length !== Object.keys(swaps).length) await db.doc("plan/rotation").set({dinners: left});
+    }
     catch(err){ t.textContent="Couldn't delete. Try again."; }
   }
 });
