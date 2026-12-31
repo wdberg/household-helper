@@ -170,6 +170,7 @@ document.addEventListener("change", async e => {
   const typing = () => { const a = document.activeElement; return a && a.matches && a.matches("#lunchBody input"); };
   let timer = null;
   const later = () => { if (typing()){ clearTimeout(timer); timer = setTimeout(later, 800); } else renderLunch(); };
+  document.addEventListener("hh-newday", e => { if (e.detail.weeks || dowOf(todayUTC) === 5) lbWeekOff = null; later(); });
   db.doc("lunch/settings").onSnapshot(s => { lbSettings = s.exists ? {kids: [], nutFree: true, ...s.data()} : {kids: [], nutFree: true}; later(); });
   db.collection("lunch").onSnapshot(s => {
     lbWeeks = {}; s.docs.forEach(x => { if (x.id !== "settings") lbWeeks[x.id] = x.data(); });

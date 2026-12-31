@@ -167,6 +167,7 @@ document.addEventListener("submit", async e => {
 
 (() => {
   renderPrep();
+  document.addEventListener("hh-newday", e => { if (e.detail.weeks) prepWeekOff = null; renderPrep(); });
   if (!db) return;
   db.doc("settings/prep").onSnapshot(s => { if (s.exists) prepCfg = {on: true, day: "sun", meals: 3, snack: true, ...s.data()}; renderPrep(); if (typeof renderWeek === "function") renderWeek(); });
   db.collection("prep").onSnapshot(s => { prepPlans = {}; s.docs.forEach(x => prepPlans[x.id] = x.data()); renderPrep(); if (typeof renderWeek === "function") renderWeek(); });

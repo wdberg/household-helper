@@ -5,9 +5,8 @@
 const PLACES = [["fridge", "Fridge"], ["freezer", "Freezer"], ["pantry", "Pantry"]];
 const SOON_DAYS = 3;
 let pantry = [], pantryShow = "all";
-const today = () => { const n = new Date(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()); }; // fresh each time, as the app can stay open for days
 
-const daysLeft = it => { const t = fromKey(it.useBy); return t == null ? null : Math.round((t - today()) / DAY_MS); };
+const daysLeft = it => { const t = fromKey(it.useBy); return t == null ? null : Math.round((t - todayUTC) / DAY_MS); };
 function useState(it){
   if (!(+it.qty > 0)) return "out";
   const d = daysLeft(it);
@@ -115,7 +114,7 @@ document.addEventListener("click", async e => {
   const d = b.dataset; const it = d.id || d.ptlist || d.ptbatch || d.ptedit || d.ptdel ? pantry.find(x => x.id === (d.id || d.ptlist || d.ptbatch || d.ptedit || d.ptdel)) : null;
   if (d.ptshow){ pantryShow = d.ptshow; renderPantry(); }
   if (d.ptdays !== undefined){
-    document.getElementById("pt-date").value = +d.ptdays ? dkey(today() + (+d.ptdays) * DAY_MS) : "";
+    document.getElementById("pt-date").value = +d.ptdays ? dkey(todayUTC + (+d.ptdays) * DAY_MS) : "";
   }
   if (d.ptstep && it){ await savePantry({...it, qty: Math.max(0, Math.round(((+it.qty || 0) + (+d.ptstep)) * 100) / 100)}); }
   if (d.ptlist && it){
@@ -168,6 +167,5 @@ document.addEventListener("submit", async e => {
     if (a && a.closest && a.closest("#pantryForm")) { renderPantryAlerts(); setTimeout(renderPantry, 0); return; }
     renderPantry();
   });
-  // Dates move on: refresh the flags when the app comes back on screen
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") renderPantry(); });
+  document.addEventListener("hh-newday", renderPantry); // use-by flags move on with the date
 })();

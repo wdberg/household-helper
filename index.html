@@ -1356,8 +1356,23 @@ const SWAPS = [
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let ours = [];      // from db
 let swaps = {};     // {"w1-mon": recipeId} from db
-const todayUTC = (()=>{const n=new Date(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate());})();
-let weekIdx = Math.max(0, Math.floor((todayUTC-PLAN_START)/(7*DAY_MS)));
+const localToday = () => { const n = new Date(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()); };
+const weekOf = t => Math.max(0, Math.floor((t-PLAN_START)/(7*DAY_MS)));
+let todayUTC = localToday();
+let weekIdx = weekOf(todayUTC);
+// The installed app can stay open for days: when the date changes, move today on and redraw.
+// "hh-newday" tells the other files; detail.weeks is how many Mondays have passed.
+function checkNewDay(){
+  const now = localToday(); if (now === todayUTC) return;
+  const weeks = weekOf(now) - weekOf(todayUTC);
+  if (weekIdx === weekOf(todayUTC)) weekIdx = weekOf(now); // stay put if another week is on screen
+  todayUTC = now;
+  renderWeek(); renderRoster(); renderSpecials();
+  document.dispatchEvent(new CustomEvent("hh-newday", {detail: {weeks}}));
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkNewDay(); });
+window.addEventListener("pageshow", checkNewDay);
+setInterval(checkNewDay, 60000);
 let db = null;
 let filter = "all";
 

@@ -538,6 +538,11 @@ document.addEventListener("change", async e => {
   const isTyping = () => { const a = document.activeElement; return a && a.matches("input[type=text], input:not([type]), textarea") && a.closest("#view-calendar, #view-family"); };
   let pendingRender = null;
   const later = fn => { if (isTyping()){ clearTimeout(pendingRender); pendingRender = setTimeout(() => later(fn), 800); } else fn(); };
+  document.addEventListener("hh-newday", e => {
+    if (calWeek) calWeek -= e.detail.weeks; // keep showing the same week
+    const date = document.getElementById("ch-date"); if (!document.getElementById("ch-id").value && !document.getElementById("ch-name").value) date.value = dkey(todayUTC);
+    later(renderCalendar);
+  });
   db.collection("people").orderBy("created").onSnapshot(s => {
     people = s.docs.map(x => ({...x.data(), id: x.id}));
     later(() => { renderPeople(); renderCalendar(); renderChores(); renderWeek(); });
